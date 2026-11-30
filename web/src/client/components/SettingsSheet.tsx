@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AppThemeId,
+  BackgroundSyncStatus,
   ClassesApiResponse,
   DetectedSubjectsSummary,
   GradeGroup,
@@ -32,10 +33,13 @@ interface SettingsSheetProps {
   classes: ClassesApiResponse;
   detectedSubjects: DetectedSubjectsSummary;
   syncInfo: SyncWindowInfo;
+  bgStatus: BackgroundSyncStatus;
+  isTestingBgSync: boolean;
   isOnline: boolean;
   isSyncing: boolean;
   lastUpdated: string;
   onManualSync: () => void;
+  onTestBackgroundSync: () => void;
   onSendTestNotification: () => void;
   pwa: PwaInstallState;
 }
@@ -138,10 +142,13 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   classes,
   detectedSubjects,
   syncInfo,
+  bgStatus,
+  isTestingBgSync,
   isOnline,
   isSyncing,
   lastUpdated,
   onManualSync,
+  onTestBackgroundSync,
   onSendTestNotification,
   pwa,
 }) => {
@@ -532,10 +539,38 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             </div>
           </div>
 
-          {/* 4. Battery-Saving Sync */}
+          {/* 4. Battery-Saving Sync & Background Execution */}
           <div className="settings-group">
-            <div className="settings-group-title">סנכרון חסכוני בסוללה</div>
+            <div className="settings-group-title">ריצה ברקע וסנכרון חסכוני בסוללה</div>
             <div className="settings-card">
+              <SwitchRow
+                title="הפעל ריצה וסנכרון ברקע"
+                subtitle="מעדכן אוטומטית ברקע דרך Service Worker + Web Worker גם כשהאפליקציה ממוזערת או סגורה"
+                checked={settings.backgroundSyncEnabled}
+                onChange={(val) =>
+                  onUpdateSettings((prev) => ({
+                    ...prev,
+                    backgroundSyncEnabled: val,
+                  }))
+                }
+              />
+
+              <div className="settings-row">
+                <div className="settings-row-text">
+                  <span className="settings-row-title">{bgStatus.modeLabelHe}</span>
+                  <span className="settings-row-sub">{bgStatus.modeDetailHe}</span>
+                </div>
+                <span
+                  className={`sync-dot ${
+                    !settings.backgroundSyncEnabled
+                      ? "offline"
+                      : bgStatus.swActive
+                      ? "online"
+                      : "syncing"
+                  }`}
+                />
+              </div>
+
               <div className="settings-row">
                 <div className="settings-row-text">
                   <span className="settings-row-title">לוח זמנים אוטומטי</span>
@@ -554,12 +589,34 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 <div className="settings-row-text">
                   <span className="settings-row-title">הסנכרון הבא</span>
                   <span className="settings-row-sub tabular-nums">
-                    {isOnline
+                    {!settings.backgroundSyncEnabled
+                      ? "ריצה ברקע מושבתת — ניתן לסנכרן ידנית למטה"
+                      : isOnline
                       ? syncInfo.statusLabelHe
-                      : "מצב לא מקוון — מציג נתונים שמורים עד לחידוש החיבור"}
+                      : "מצב לא מקוון — יסונכרן אוטומטית ברקע כשיחזור החיבור"}
                   </span>
                 </div>
               </div>
+
+              {bgStatus.lastRecord && (
+                <div className="settings-row">
+                  <div className="settings-row-text">
+                    <span className="settings-row-title">סנכרון רקע אחרון</span>
+                    <span className="settings-row-sub tabular-nums">
+                      {new Date(bgStatus.lastRecord.timestamp).toLocaleTimeString("he-IL", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                      {" • "}
+                      {bgStatus.lastRecord.status === "ok"
+                        ? "הושלם בהצלחה"
+                        : bgStatus.lastRecord.status === "skipped_window"
+                        ? "דילוג (מצב חיסכון בסוללה)"
+                        : "שגיאת רשת"}
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {lastUpdated && (
                 <div className="settings-row">
@@ -570,7 +627,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 </div>
               )}
 
-              <div className="settings-row">
+              <div className="settings-row" style={{ gap: 8 }}>
                 <button
                   type="button"
                   className="action-btn full"
@@ -579,6 +636,15 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 >
                   <RefreshIcon size={15} />
                   {isSyncing ? "מסנכרן כעת..." : "סנכרן עכשיו"}
+                </button>
+                <button
+                  type="button"
+                  className="action-btn full"
+                  onClick={onTestBackgroundSync}
+                  disabled={isTestingBgSync || !bgStatus.swActive}
+                >
+                  <RefreshIcon size={15} />
+                  {isTestingBgSync ? "מריץ ברקע..." : "בדוק סנכרון רקע"}
                 </button>
               </div>
             </div>

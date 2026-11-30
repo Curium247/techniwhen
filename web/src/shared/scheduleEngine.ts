@@ -2110,6 +2110,87 @@ export function getNextSyncInfo(now: Date = new Date()): SyncWindowInfo {
   };
 }
 
+export interface BackgroundWindowDecision {
+  allowed: boolean;
+  isEveningSlot: boolean;
+  dateKey: string;
+  reason: string;
+}
+
+/**
+ * Evaluates whether a Service Worker background wake is permitted under the battery-saving
+ * policy: 06:00–17:15 (30-min daytime window + 15m OS jitter grace) OR once per evening
+ * during 22:00–22:59.
+ */
+export function shouldRunBackgroundSync(
+  now: Date = new Date(),
+  lastEveningSyncDate?: string | null,
+): BackgroundWindowDecision {
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const dateKey = `${yyyy}-${mm}-${dd}`;
+  const totalMinutes = now.getHours() * 60 + now.getMinutes();
+
+  if (totalMinutes >= 6 * 60 && totalMinutes <= 17 * 60 + 15) {
+    return {
+      allowed: true,
+      isEveningSlot: false,
+      dateKey,
+      reason: 'daytime-window',
+    };
+  }
+
+  if (totalMinutes >= 22 * 60 && totalMinutes < 23 * 60) {
+    if (lastEveningSyncDate === dateKey) {
+      return {
+        allowed: false,
+        isEveningSlot: true,
+        dateKey,
+        reason: 'evening-already-synced',
+      };
+    }
+    return {
+      allowed: true,
+      isEveningSlot: true,
+      dateKey,
+      reason: 'evening-22-slot',
+    };
+  }
+
+  return {
+    allowed: false,
+    isEveningSlot: false,
+    dateKey,
+    reason: 'quiet-hours',
+  };
+}
+
+/**
+ * Returns true if the app just returned from background/sleep and missed a scheduled sync
+ * slot (or >= 30 minutes elapsed during active daytime hours).
+ */
+export function shouldCatchUpOnResume(
+  lastSyncedIso: string | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!lastSyncedIso) return true;
+  const lastMs = Date.parse(lastSyncedIso);
+  if (!Number.isFinite(lastMs)) return true;
+  const elapsedMs = now.getTime() - lastMs;
+  if (elapsedMs < 5 * 60 * 1000) return false;
+
+  const decision = shouldRunBackgroundSync(now, null);
+  if (decision.allowed && elapsedMs >= 30 * 60 * 1000) {
+    return true;
+  }
+
+  // Also catch up if we crossed the 22:00 sync boundary while the device slept
+  const lastDate = new Date(lastMs);
+  const nextAfterLast = getNextSyncInfo(lastDate).nextSyncDate;
+  return now.getTime() >= nextAfterLast.getTime();
+}
+
 export function formatHoursRangeHe(startHour: number, endHour: number): string {
   if (startHour === endHour) {
     return `שעה ${startHour}`;

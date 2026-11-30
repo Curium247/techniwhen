@@ -18,7 +18,9 @@ import {
   parseClassToken,
   parseSubjectMeta,
   processDaySchedule,
+  shouldCatchUpOnResume,
   shouldIncludeSubject,
+  shouldRunBackgroundSync,
 } from '../src/shared/scheduleEngine';
 import {
   DEFAULT_BELL_SCHEDULE,
@@ -2691,5 +2693,54 @@ describe('v2.4.0 regressions: strict in-place replacement & compression for canc
     expect(detailHtml).toContain('אזרחות');
     expect(detailHtml).toContain('תמיר עדי');
     expect(detailHtml).toContain('הראל גיא');
+  });
+});
+
+describe('Background sync window & resume catch-up (v2.6.0)', () => {
+  it('allows daytime background sync (06:00–17:15) and once-per-evening 22:00 slot while blocking quiet hours', () => {
+    // 05:30 -> quiet hours
+    const r0530 = shouldRunBackgroundSync(new Date(2026, 10, 30, 5, 30, 0), null);
+    expect(r0530.allowed).toBe(false);
+    expect(r0530.reason).toBe('quiet-hours');
+
+    // 06:00 and 17:10 -> allowed daytime window
+    expect(shouldRunBackgroundSync(new Date(2026, 10, 30, 6, 0, 0), null).allowed).toBe(true);
+    expect(shouldRunBackgroundSync(new Date(2026, 10, 30, 17, 10, 0), null).allowed).toBe(true);
+
+    // 18:00 and 21:59 -> quiet evening hours
+    expect(shouldRunBackgroundSync(new Date(2026, 10, 30, 18, 0, 0), null).allowed).toBe(false);
+    expect(shouldRunBackgroundSync(new Date(2026, 10, 30, 21, 59, 0), null).allowed).toBe(false);
+
+    // 22:05 -> allowed once per date
+    const first22 = shouldRunBackgroundSync(new Date(2026, 10, 30, 22, 5, 0), null);
+    expect(first22.allowed).toBe(true);
+    expect(first22.isEveningSlot).toBe(true);
+    expect(first22.dateKey).toBe('2026-11-30');
+
+    // 22:40 same evening after already synced -> blocked
+    const second22 = shouldRunBackgroundSync(new Date(2026, 10, 30, 22, 40, 0), '2026-11-30');
+    expect(second22.allowed).toBe(false);
+    expect(second22.reason).toBe('evening-already-synced');
+
+    // 23:00 -> quiet overnight
+    expect(shouldRunBackgroundSync(new Date(2026, 10, 30, 23, 0, 0), null).allowed).toBe(false);
+  });
+
+  it('catches up on resume when >=30m elapsed in active hours or when a scheduled slot was crossed', () => {
+    // 2 minutes ago -> no catch-up needed
+    const nowDay = new Date(2026, 10, 30, 10, 0, 0);
+    const twoMinAgo = new Date(2026, 10, 30, 9, 58, 0).toISOString();
+    expect(shouldCatchUpOnResume(twoMinAgo, nowDay)).toBe(false);
+
+    // 35 minutes ago in daytime -> catch up
+    const thirtyFiveMinAgo = new Date(2026, 10, 30, 9, 25, 0).toISOString();
+    expect(shouldCatchUpOnResume(thirtyFiveMinAgo, nowDay)).toBe(true);
+
+    // Last synced at 19:00, resumed at 22:15 (crossed 22:00 slot) -> catch up
+    const last1900 = new Date(2026, 10, 30, 19, 0, 0).toISOString();
+    expect(shouldCatchUpOnResume(last1900, new Date(2026, 10, 30, 22, 15, 0))).toBe(true);
+
+    // Last synced at 19:00, resumed at 20:30 (still before 22:00 slot) -> stay quiet
+    expect(shouldCatchUpOnResume(last1900, new Date(2026, 10, 30, 20, 30, 0))).toBe(false);
   });
 });

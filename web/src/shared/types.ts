@@ -252,7 +252,30 @@ export interface UserSettings {
   showCollegeClasses: boolean;
   notifyChanges: boolean;
   notifyExamsWeek: boolean;
+  backgroundSyncEnabled: boolean;
   subjectFilters: SubjectFilterConfig;
+}
+
+export interface BackgroundSyncRecord {
+  timestamp: string;
+  status: 'ok' | 'skipped_window' | 'error';
+  clsId: number;
+  newChangesCount: number;
+  newExamsCount: number;
+  lastUpdated?: string;
+  reason?: string;
+  source?: 'periodic' | 'oneshot' | 'manual' | 'visibility' | 'worker-timer';
+}
+
+export interface BackgroundSyncStatus {
+  supported: boolean;
+  periodicSupported: boolean;
+  periodicRegistered: boolean;
+  oneShotSupported: boolean;
+  swActive: boolean;
+  modeLabelHe: string;
+  modeDetailHe: string;
+  lastRecord: BackgroundSyncRecord | null;
 }
 
 export interface SyncWindowInfo {
@@ -294,5 +317,6 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   showCollegeClasses: false,
   notifyChanges: true,
   notifyExamsWeek: true,
+  backgroundSyncEnabled: true,
   subjectFilters: DEFAULT_SUBJECT_FILTERS,
 };

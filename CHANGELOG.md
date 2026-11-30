@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.6.0] - 2026-11-30
+
+### Added
+- **True Background Execution & Sync Engine** (`sw.js` `v2.6.0`, `backgroundSync.ts`):
+  - **Periodic Background Sync (`periodicsync`)** on supported installed PWAs (Chrome/Edge) respecting the battery-saving schedule (`06:00–17:00` every 30 min + once at `22:00`).
+  - **One-Off Background Sync (`sync`)** to automatically retry offline failures in the background once connectivity returns.
+  - **Dedicated Web Worker Timer** so minimized/background browser tabs stay accurately scheduled without main-thread throttling (Chrome & Firefox).
+  - **Shared IndexedDB State (`techniwhen-bg-db`)** syncing settings, seen change/exam IDs, and background-fetched schedules between the Service Worker and app, plus `BroadcastChannel` live updates, `visibilitychange` resume catch-up, direct background OS notifications, and App Icon Badging (`setAppBadge`).
+  - **Settings Background Controls**: toggle for background execution, live capability/last-sync status display, and an on-demand **Test Background Sync** button.
+- Live clickable GitHub link in Settings → About (`Curium247/techniwhen`).
+
+---
+
 ## [2.5.0] - 2026-11-29
 
 ### Added

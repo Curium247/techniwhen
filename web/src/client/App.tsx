@@ -82,7 +82,10 @@ export const App: React.FC = () => {
     isOnline,
     error,
     syncInfo,
+    bgStatus,
+    isTestingBgSync,
     manualSync,
+    runBackgroundSyncTest,
   } = useScheduleSync(settings, pushToast);
 
   const pwa = usePwaInstall();
@@ -413,10 +416,13 @@ export const App: React.FC = () => {
         classes={classes}
         detectedSubjects={detectedSubjects}
         syncInfo={syncInfo}
+        bgStatus={bgStatus}
+        isTestingBgSync={isTestingBgSync}
         isOnline={isOnline}
         isSyncing={isSyncing}
         lastUpdated={activeBundle?.lastUpdated ?? ""}
         onManualSync={() => void manualSync()}
+        onTestBackgroundSync={() => void runBackgroundSyncTest()}
         onSendTestNotification={handleTestNotification}
         pwa={pwa}
       />

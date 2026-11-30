@@ -6,6 +6,7 @@ import {
   saveNotifiedExamIds,
   saveSeenChangeIds,
 } from "./storage";
+import { syncSeenIdsToBackgroundDb } from "./backgroundSync";
 
 export interface ToastMessage {
   id: string;
@@ -104,6 +105,8 @@ export async function checkAndNotifyUpdates(
     }
   }
   saveSeenChangeIds(seenChanges);
+  const notifiedExamsInitial = loadNotifiedExamIds();
+  void syncSeenIdsToBackgroundDb(seenChanges, notifiedExamsInitial);
 
   if (settings.notifyChanges && newChanges.length > 0) {
     const first = newChanges[0];
@@ -143,6 +146,7 @@ export async function checkAndNotifyUpdates(
         notifiedExams.add(ex.id);
       }
       saveNotifiedExamIds(notifiedExams);
+      void syncSeenIdsToBackgroundDb(seenChanges, notifiedExams);
 
       await dispatchNotification(
         `מבחן קרוב ${whenHe}: ${first.subject}`,

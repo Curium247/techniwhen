@@ -35,7 +35,7 @@ export const AboutView: React.FC = () => {
         />
         <div className="about-app-heading" dir="ltr">
           <h3 className="about-app-name">techniwhen</h3>
-          <span className="about-version-pill tabular-nums">v2.5</span>
+          <span className="about-version-pill tabular-nums">v2.6</span>
         </div>
         <p className="about-app-tagline">
           מערכת שעות, שינויים ולוח מבחנים לטכני חיל האוויר חיפה
