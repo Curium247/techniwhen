@@ -1,0 +1,298 @@
+export type AppThemeId =
+  | 'black'
+  | 'white'
+  | 'latte'
+  | 'frappe'
+  | 'macchiato'
+  | 'mocha';
+
+export type ChangeType =
+  | 'none'
+  | 'cancellation'
+  | 'substitution'
+  | 'exam'
+  | 'event'
+  | 'remote';
+
+export type GradeGroup = 'ט' | 'י' | 'יא' | 'יב' | 'יג' | 'יד';
+
+export interface SchoolClass {
+  cls: number;
+  grade: GradeGroup;
+  classNumber: number;
+  rawLabel: string;
+  displayName: string;
+  isCollege?: boolean;
+}
+
+export interface ClassesApiResponse {
+  grades9To12: SchoolClass[];
+  collegeGrades13To14: SchoolClass[];
+  all: SchoolClass[];
+}
+
+export interface BellPeriod {
+  hour: number;
+  startTime: string;
+  endTime: string;
+}
+
+export interface RawLesson {
+  subject: string;
+  teacher: string;
+  room: string;
+  hour: number;
+  dayIndex: number;
+}
+
+export interface RawChange {
+  type: Exclude<ChangeType, 'none'>;
+  rawText: string;
+  hour: number;
+  dayIndex: number;
+  subject?: string;
+  teacher?: string;
+  originalTeacher?: string;
+  substituteTeacher?: string;
+  room?: string;
+  title?: string;
+  remoteUrl?: string;
+}
+
+export interface DayCell {
+  hour: number;
+  lessons: RawLesson[];
+  changes: RawChange[];
+  baselineLessons: RawLesson[];
+}
+
+export interface RawDaySchedule {
+  dayIndex: number;
+  dayName: string;
+  dateShort: string;
+  dateFull: string;
+  isoDate: string;
+  holiday: string | null;
+  cells: DayCell[];
+}
+
+export interface OriginalLessonRef {
+  subject: string;
+  teacher: string;
+  room: string;
+}
+
+export interface ScheduleBlock {
+  id: string;
+  dayIndex: number;
+  dateFull: string;
+  startHour: number;
+  endHour: number;
+  startTime: string;
+  endTime: string;
+  periodCount: number;
+  subject: string;
+  baseSubject: string;
+  unitLevel: string | null;
+  teacher: string;
+  room: string;
+  changeType: ChangeType;
+  changeBadgeHe: string | null;
+  changeDetails: string | null;
+  substituteTeacher?: string | null;
+  originalTeacher?: string | null;
+  isReplaced: boolean;
+  originalLesson?: OriginalLessonRef | null;
+  originalLessons?: OriginalLessonRef[];
+  remoteUrl?: string | null;
+  rawChangeText?: string | null;
+}
+
+export interface DaySchedule {
+  dayIndex: number;
+  dayName: string;
+  dateShort: string;
+  dateFull: string;
+  isoDate: string;
+  holiday: string | null;
+  blocks: ScheduleBlock[];
+  hasCancellations: boolean;
+  hasSubstitutions: boolean;
+  hasExams: boolean;
+  hasEvents: boolean;
+  hasAnyChange: boolean;
+}
+
+export interface ScheduleChangeItem {
+  id: string;
+  date: string;
+  isoDate: string;
+  dayOfWeek: string;
+  hour: number;
+  endHour?: number;
+  startTime: string;
+  endTime: string;
+  type: 'cancellation' | 'substitution';
+  subject: string;
+  teacher: string;
+  substituteTeacher?: string | null;
+  room?: string | null;
+  rawText: string;
+}
+
+export interface ExamItem {
+  id: string;
+  date: string;
+  isoDate: string;
+  dayOfWeek: string;
+  title: string;
+  subject: string;
+  startHour: number;
+  endHour: number;
+  startTime: string;
+  endTime: string;
+  classes: string;
+  teacherGroup: string | null;
+  room: string | null;
+  /**
+   * Optional exact timetable subject inferred from teacherGroup + class baseline timetable
+   * (e.g. "מתמטיקה-5 יח\"ל" or "פיסיקה-5 יח\"ל") since techni.shahaf.site exam titles omit יח"ל.
+   */
+  inferredSubject?: string | null;
+  /**
+   * Whether this exam is specific to the user's selected class ('class')
+   * or applies broadly across all/multiple classes with no single class restriction ('all_classes').
+   */
+  examScope?: 'class' | 'all_classes';
+  rawText: string;
+}
+
+export interface EventItem {
+  id: string;
+  date: string;
+  isoDate: string;
+  dayOfWeek: string;
+  title: string;
+  startHour: number;
+  endHour: number;
+  startTime: string;
+  endTime: string;
+  classes: string;
+  room: string | null;
+  rawText: string;
+}
+
+export interface MessageItem {
+  id: string;
+  title?: string;
+  body: string;
+  date?: string;
+}
+
+export interface ScheduleBundle {
+  cls: number;
+  className: string;
+  lastUpdated: string;
+  fetchedAt: string;
+  source: 'live' | 'cache' | 'seed';
+  bellSchedule: BellPeriod[];
+  weeks: {
+    current: RawDaySchedule[];
+    next: RawDaySchedule[];
+  };
+  changes: ScheduleChangeItem[];
+  exams: ExamItem[];
+  events: EventItem[];
+  messages: MessageItem[];
+}
+
+export interface SubjectFilterConfig {
+  /**
+   * Selected יח"ל level per normalized base subject (e.g. { "אנגלית": "5", "מתמטיקה": "4" }).
+   * Value "all" shows every unit level for that subject.
+   */
+  unitLevels: Record<string, string>;
+  /**
+   * When false, removes all "לשון עולים" lessons, changes, and exams.
+   */
+  includeLashonOlim: boolean;
+  /**
+   * When false, removes all "פיזיקה / פיסיקה 5 יח"ל" lessons, changes, and exams.
+   */
+  includePhysics5: boolean;
+  /**
+   * Normalized base subject names explicitly hidden by the user (e.g. optional tracks/electives).
+   */
+  hiddenSubjects: string[];
+}
+
+export interface DetectedSubjectOption {
+  baseSubject: string;
+  displayName: string;
+  unitLevels: string[];
+  hasMultipleUnits: boolean;
+  isLashonOlim: boolean;
+  isPhysics5: boolean;
+  lessonCount: number;
+  teachers: string[];
+}
+
+export interface DetectedSubjectsSummary {
+  multiUnitSubjects: DetectedSubjectOption[];
+  otherSubjects: DetectedSubjectOption[];
+  hasLashonOlim: boolean;
+  hasPhysics5: boolean;
+}
+
+export interface UserSettings {
+  selectedClsId: number;
+  theme: AppThemeId;
+  combineConsecutive: boolean;
+  showZeroHour: boolean;
+  showCollegeClasses: boolean;
+  notifyChanges: boolean;
+  notifyExamsWeek: boolean;
+  subjectFilters: SubjectFilterConfig;
+}
+
+export interface SyncWindowInfo {
+  nextSyncDate: Date;
+  nextSyncIso: string;
+  nextSyncTimeLabel: string;
+  msUntilNextSync: number;
+  isWithinActiveWindow: boolean;
+  windowLabelHe: string;
+  statusLabelHe: string;
+}
+
+export const DEFAULT_BELL_SCHEDULE: BellPeriod[] = [
+  { hour: 0, startTime: '07:25', endTime: '08:10' },
+  { hour: 1, startTime: '08:10', endTime: '08:55' },
+  { hour: 2, startTime: '08:55', endTime: '09:40' },
+  { hour: 3, startTime: '09:55', endTime: '10:40' },
+  { hour: 4, startTime: '10:40', endTime: '11:25' },
+  { hour: 5, startTime: '11:30', endTime: '12:15' },
+  { hour: 6, startTime: '12:15', endTime: '13:00' },
+  { hour: 7, startTime: '13:40', endTime: '14:25' },
+  { hour: 8, startTime: '14:25', endTime: '15:10' },
+  { hour: 9, startTime: '15:15', endTime: '16:00' },
+  { hour: 10, startTime: '16:00', endTime: '16:45' },
+];
+
+export const DEFAULT_SUBJECT_FILTERS: SubjectFilterConfig = {
+  unitLevels: {},
+  includeLashonOlim: false,
+  includePhysics5: true,
+  hiddenSubjects: [],
+};
+
+export const DEFAULT_USER_SETTINGS: UserSettings = {
+  selectedClsId: 24,
+  theme: 'mocha',
+  combineConsecutive: true,
+  showZeroHour: false,
+  showCollegeClasses: false,
+  notifyChanges: true,
+  notifyExamsWeek: true,
+  subjectFilters: DEFAULT_SUBJECT_FILTERS,
+};

@@ -1,0 +1,125 @@
+{
+  "cls": 24,
+  "className": "יב'- 2",
+  "lastUpdated": "18.11.2026, שעה: 15:14",
+  "bellSchedule": [
+    { "hour": 0,  "startTime": "07:25", "endTime": "08:10" },
+    { "hour": 1,  "startTime": "08:10", "endTime": "08:55" },
+    { "hour": 2,  "startTime": "08:55", "endTime": "09:40" },
+    { "hour": 3,  "startTime": "09:55", "endTime": "10:40" },
+    { "hour": 4,  "startTime": "10:40", "endTime": "11:25" },
+    { "hour": 5,  "startTime": "11:30", "endTime": "12:15" },
+    { "hour": 6,  "startTime": "12:15", "endTime": "13:00" },
+    { "hour": 7,  "startTime": "13:40", "endTime": "14:25" },
+    { "hour": 8,  "startTime": "14:25", "endTime": "15:10" },
+    { "hour": 9,  "startTime": "15:15", "endTime": "16:00" },
+    { "hour": 10, "startTime": "16:00", "endTime": "16:45" }
+  ],
+  "weekDays": [
+    { "dayIndex": 0, "dayName": "יום ראשון", "dateShort": "15.11", "holiday": null },
+    { "dayIndex": 1, "dayName": "יום שני", "dateShort": "16.11", "holiday": "יום הזיכרון לדוד בן גוריון" },
+    { "dayIndex": 2, "dayName": "יום שלישי", "dateShort": "17.11", "holiday": null },
+    { "dayIndex": 3, "dayName": "יום רביעי", "dateShort": "18.11", "holiday": null },
+    { "dayIndex": 4, "dayName": "יום חמישי", "dateShort": "19.11", "holiday": null },
+    { "dayIndex": 5, "dayName": "יום שישי", "dateShort": "20.11", "holiday": null }
+  ],
+  "cancellationsSample": [
+    {
+      "dayIndex": 2,
+      "date": "17.11.2026",
+      "hour": 1,
+      "startTime": "08:10",
+      "endTime": "08:55",
+      "type": "TableFreeChange",
+      "category": "ביטולים בשיעורים",
+      "subject": "היסטוריה",
+      "teacher": "תמיר עדי",
+      "rawGridText": "ביטול היסטוריה, תמיר עדי"
+    },
+    {
+      "dayIndex": 3,
+      "date": "18.11.2026",
+      "hour": 2,
+      "startTime": "08:55",
+      "endTime": "09:40",
+      "type": "TableFreeChange",
+      "category": "ביטולים בשיעורים",
+      "subject": "אנגלית-4 יח\"ל",
+      "teacher": "פלג הילה",
+      "rawGridText": "ביטול אנגלית-4 יח\"ל, פלג הילה",
+      "rawChangesTabText": "18.11.2026,  שיעור 2, פלג הילה, ביטול שעור"
+    }
+  ],
+  "substitutionsSample": [
+    {
+      "dayIndex": 2,
+      "date": "17.11.2026",
+      "hour": 4,
+      "startTime": "10:40",
+      "endTime": "11:25",
+      "type": "TableFillChange",
+      "category": "החלפות מורה",
+      "originalTeacher": "פלג הילה",
+      "substituteTeacher": "כהן תום",
+      "room": "56 יב 4",
+      "rawGridText": "פלג הילה <- כהן תום 56 יב 4"
+    },
+    {
+      "dayIndex": 3,
+      "date": "18.11.2026",
+      "hour": 7,
+      "startTime": "13:40",
+      "endTime": "14:25",
+      "type": "TableFillChange",
+      "category": "החלפות מורה",
+      "originalTeacher": "עוז יעל",
+      "substituteTeacher": "פלג תמר",
+      "room": "06 מע' רובוטיקה",
+      "rawGridText": "עוז יעל <- פלג תמר 06 מע' רובוטיקה",
+      "rawChangesTabText": "18.11.2026,  שיעור 7, עוז יעל,  מילוי מקום פלג תמר, חדר: 06 מע' רובוטיקה"
+    }
+  ],
+  "examsSample": [
+    {
+      "date": "23.11.2026",
+      "dayOfWeek": "יום שני",
+      "title": "מבחן DR1 פרויקטים",
+      "subject": "DR1 פרויקטים",
+      "startHour": 1,
+      "endHour": 5,
+      "startTime": "08:10",
+      "endTime": "12:15",
+      "classes": "יב'- 2",
+      "teacherGroup": "משה תמר",
+      "room": "05 מע' פנאו' ואטומציה",
+      "rawHtml": "23.11.2026, <b>מבחן DR1 פרויקטים</b> משיעור 1 עד שיעור 5 לכיתות: יב'- 2 בקבוצה של משה תמר, חדר: 05 מע' פנאו' ואטומציה"
+    },
+    {
+      "date": "25.11.2026",
+      "dayOfWeek": "יום רביעי",
+      "title": "מבחן תרמודינמיקה יב1+ יב2  כולל תוספת זמן",
+      "subject": "תרמודינמיקה",
+      "startHour": 3,
+      "endHour": 5,
+      "startTime": "09:55",
+      "endTime": "12:15",
+      "classes": "יב'- 2",
+      "teacherGroup": "משה תמר",
+      "room": "20 מע' מחשבים",
+      "rawHtml": "25.11.2026, <b>מבחן תרמודינמיקה יב1+ יב2  כולל תוספת זמן</b> משיעור 3 עד שיעור 5 לכיתות: יב'- 2 בקבוצה של משה תמר, חדר: 20 מע' מחשבים"
+    }
+  ],
+  "eventsSample": [
+    {
+      "date": "29.11.2026",
+      "dayOfWeek": "יום ראשון",
+      "title": "מצגת על פצועי צהל בהובלת מועצת תלמידים",
+      "startHour": 1,
+      "endHour": 1,
+      "startTime": "08:10",
+      "endTime": "08:55",
+      "classes": "ט'-1...ט'-5, י-6, י'-1...י'-5, יא'- 1...יא'- 5, יא- 6, יב'- 1...יב'- 6, תגבור פרטני",
+      "rawHtml": "29.11.2026, <b>מצגת על פצועי צהל בהובלת מועצת תלמידים</b> שיעור 1 לכיתות: ט'-1...ט'-5, י-6, י'-1...י'-5, יא'- 1...יא'- 5, יא- 6, יב'- 1...יב'- 6, תגבור פרטני"
+    }
+  ]
+}
