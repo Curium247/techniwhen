@@ -1,0 +1,43 @@
+# Build outputs & dependencies
+**/node_modules/
+**/dist/
+**/build/
+app/build/
+
+# Android / Gradle
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.ap_
+*.aab
+*.dex
+*.keystore
+*.jks
+
+# Local toolchain & release artifacts
+tools/
+release-assets/
+
+# Cloudflare / Wrangler & local env secrets
+.wrangler/
+.wrangler*/
+cloudflare-deploy/
+.dev.vars
+web/.dev.vars
+.env
+.env.local
+.env.*.local
+web/.env.local
+web/.env.*.local
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
