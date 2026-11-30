@@ -1,0 +1,324 @@
+/* ==========================================================================
+   techniwhen v2 — 6 GNOME Libadwaita / Apple iOS Calibrated Themes
+   Themes: black, white, latte, frappe, macchiato, mocha
+   ========================================================================== */
+
+:root {
+  --font-sans: "Heebo", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Cantarell", "Segoe UI",
+    system-ui, sans-serif;
+  --font-display: "Rubik", "Heebo", -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Cantarell", sans-serif;
+
+  --radius-xs: 8px;
+  --radius-sm: 11px;
+  --radius-md: 15px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* 1. Black OLED (שחור) */
+:root[data-theme="black"] {
+  color-scheme: dark;
+  --bg-canvas: #000000;
+  --bg-surface: #111114;
+  --bg-surface-hover: #18181d;
+  --bg-elevated: #1b1b20;
+  --bg-segment: #16161a;
+  --bg-segment-active: #27272e;
+  --bg-glass: rgba(10, 10, 13, 0.78);
+  --bg-sheet: #101014;
+  --bg-backdrop: rgba(0, 0, 0, 0.68);
+
+  --border-hairline: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #9a9aa4;
+  --text-tertiary: #686873;
+  --text-on-accent: #031522;
+
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.15);
+  --accent-border: rgba(56, 189, 248, 0.32);
+
+  --sem-cancel: #ff5c6c;
+  --sem-cancel-soft: rgba(255, 92, 108, 0.13);
+  --sem-cancel-border: rgba(255, 92, 108, 0.28);
+
+  --sem-sub: #34d399;
+  --sem-sub-soft: rgba(52, 211, 153, 0.13);
+  --sem-sub-border: rgba(52, 211, 153, 0.28);
+
+  --sem-exam: #fbbf24;
+  --sem-exam-soft: rgba(251, 191, 36, 0.13);
+  --sem-exam-border: rgba(251, 191, 36, 0.28);
+
+  --sem-event: #a78bfa;
+  --sem-event-soft: rgba(167, 139, 250, 0.13);
+  --sem-event-border: rgba(167, 139, 250, 0.28);
+
+  --sem-remote: #fb923c;
+  --sem-remote-soft: rgba(251, 146, 60, 0.13);
+  --sem-remote-border: rgba(251, 146, 60, 0.28);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-sheet: 0 -10px 40px rgba(0, 0, 0, 0.75);
+  --shadow-pill: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+/* 2. White iOS / GNOME Light (לבן) */
+:root[data-theme="white"] {
+  color-scheme: light;
+  --bg-canvas: #f2f2f7;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f8f8fb;
+  --bg-elevated: #ffffff;
+  --bg-segment: #e5e5ea;
+  --bg-segment-active: #ffffff;
+  --bg-glass: rgba(242, 242, 247, 0.82);
+  --bg-sheet: #f2f2f7;
+  --bg-backdrop: rgba(15, 23, 42, 0.36);
+
+  --border-hairline: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+
+  --text-primary: #1c1c1e;
+  --text-secondary: #636366;
+  --text-tertiary: #8e8e93;
+  --text-on-accent: #ffffff;
+
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.11);
+  --accent-border: rgba(2, 132, 199, 0.28);
+
+  --sem-cancel: #dc2626;
+  --sem-cancel-soft: rgba(220, 38, 38, 0.085);
+  --sem-cancel-border: rgba(220, 38, 38, 0.22);
+
+  --sem-sub: #059669;
+  --sem-sub-soft: rgba(5, 150, 105, 0.09);
+  --sem-sub-border: rgba(5, 150, 105, 0.22);
+
+  --sem-exam: #b45309;
+  --sem-exam-soft: rgba(217, 119, 6, 0.1);
+  --sem-exam-border: rgba(217, 119, 6, 0.24);
+
+  --sem-event: #7c3aed;
+  --sem-event-soft: rgba(124, 58, 237, 0.085);
+  --sem-event-border: rgba(124, 58, 237, 0.22);
+
+  --sem-remote: #ea580c;
+  --sem-remote-soft: rgba(234, 88, 12, 0.09);
+  --sem-remote-border: rgba(234, 88, 12, 0.22);
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.045), 0 0 0 0.5px rgba(15, 23, 42, 0.04);
+  --shadow-sheet: 0 -10px 36px rgba(15, 23, 42, 0.16);
+  --shadow-pill: 0 1px 4px rgba(15, 23, 42, 0.09);
+}
+
+/* 3. Catppuccin Latte */
+:root[data-theme="latte"] {
+  color-scheme: light;
+  --bg-canvas: #eff1f5;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f7f8fb;
+  --bg-elevated: #e6e9ef;
+  --bg-segment: #dce0e8;
+  --bg-segment-active: #ffffff;
+  --bg-glass: rgba(239, 241, 245, 0.84);
+  --bg-sheet: #eff1f5;
+  --bg-backdrop: rgba(76, 79, 105, 0.36);
+
+  --border-hairline: rgba(76, 79, 105, 0.1);
+  --border-strong: rgba(76, 79, 105, 0.18);
+
+  --text-primary: #4c4f69;
+  --text-secondary: #6c6f85;
+  --text-tertiary: #8c8fa1;
+  --text-on-accent: #ffffff;
+
+  --accent: #1e66f5;
+  --accent-soft: rgba(30, 102, 245, 0.11);
+  --accent-border: rgba(30, 102, 245, 0.28);
+
+  --sem-cancel: #d20f39;
+  --sem-cancel-soft: rgba(210, 15, 57, 0.085);
+  --sem-cancel-border: rgba(210, 15, 57, 0.22);
+
+  --sem-sub: #40a02b;
+  --sem-sub-soft: rgba(64, 160, 43, 0.095);
+  --sem-sub-border: rgba(64, 160, 43, 0.24);
+
+  --sem-exam: #df8e1d;
+  --sem-exam-soft: rgba(223, 142, 29, 0.11);
+  --sem-exam-border: rgba(223, 142, 29, 0.26);
+
+  --sem-event: #8839ef;
+  --sem-event-soft: rgba(136, 57, 239, 0.09);
+  --sem-event-border: rgba(136, 57, 239, 0.24);
+
+  --sem-remote: #fe640b;
+  --sem-remote-soft: rgba(254, 100, 11, 0.095);
+  --sem-remote-border: rgba(254, 100, 11, 0.24);
+
+  --shadow-card: 0 1px 2px rgba(76, 79, 105, 0.06);
+  --shadow-sheet: 0 -10px 36px rgba(76, 79, 105, 0.18);
+  --shadow-pill: 0 1px 4px rgba(76, 79, 105, 0.1);
+}
+
+/* 4. Catppuccin Frappé */
+:root[data-theme="frappe"] {
+  color-scheme: dark;
+  --bg-canvas: #303446;
+  --bg-surface: #393e53;
+  --bg-surface-hover: #41475f;
+  --bg-elevated: #414559;
+  --bg-segment: #292c3c;
+  --bg-segment-active: #454b64;
+  --bg-glass: rgba(48, 52, 70, 0.82);
+  --bg-sheet: #2b2f40;
+  --bg-backdrop: rgba(18, 20, 29, 0.62);
+
+  --border-hairline: rgba(198, 208, 245, 0.09);
+  --border-strong: rgba(198, 208, 245, 0.16);
+
+  --text-primary: #c6d0f5;
+  --text-secondary: #a5adce;
+  --text-tertiary: #838ba7;
+  --text-on-accent: #232634;
+
+  --accent: #8caaee;
+  --accent-soft: rgba(140, 170, 238, 0.16);
+  --accent-border: rgba(140, 170, 238, 0.34);
+
+  --sem-cancel: #e78284;
+  --sem-cancel-soft: rgba(231, 130, 132, 0.14);
+  --sem-cancel-border: rgba(231, 130, 132, 0.3);
+
+  --sem-sub: #a6d189;
+  --sem-sub-soft: rgba(166, 209, 137, 0.14);
+  --sem-sub-border: rgba(166, 209, 137, 0.3);
+
+  --sem-exam: #e5c890;
+  --sem-exam-soft: rgba(229, 200, 144, 0.14);
+  --sem-exam-border: rgba(229, 200, 144, 0.3);
+
+  --sem-event: #ca9ee6;
+  --sem-event-soft: rgba(202, 158, 230, 0.14);
+  --sem-event-border: rgba(202, 158, 230, 0.3);
+
+  --sem-remote: #ef9f76;
+  --sem-remote-soft: rgba(239, 159, 118, 0.14);
+  --sem-remote-border: rgba(239, 159, 118, 0.3);
+
+  --shadow-card: 0 1px 3px rgba(18, 20, 30, 0.25);
+  --shadow-sheet: 0 -10px 40px rgba(15, 17, 26, 0.55);
+  --shadow-pill: 0 2px 8px rgba(18, 20, 30, 0.26);
+}
+
+/* 5. Catppuccin Macchiato */
+:root[data-theme="macchiato"] {
+  color-scheme: dark;
+  --bg-canvas: #24273a;
+  --bg-surface: #2d3148;
+  --bg-surface-hover: #363a54;
+  --bg-elevated: #363a4f;
+  --bg-segment: #1e2030;
+  --bg-segment-active: #3a3f5a;
+  --bg-glass: rgba(36, 39, 58, 0.82);
+  --bg-sheet: #202334;
+  --bg-backdrop: rgba(12, 14, 22, 0.65);
+
+  --border-hairline: rgba(202, 211, 245, 0.085);
+  --border-strong: rgba(202, 211, 245, 0.15);
+
+  --text-primary: #cad3f5;
+  --text-secondary: #a5adcb;
+  --text-tertiary: #8087a2;
+  --text-on-accent: #181926;
+
+  --accent: #8aadf4;
+  --accent-soft: rgba(138, 173, 244, 0.16);
+  --accent-border: rgba(138, 173, 244, 0.34);
+
+  --sem-cancel: #ed8796;
+  --sem-cancel-soft: rgba(237, 135, 150, 0.14);
+  --sem-cancel-border: rgba(237, 135, 150, 0.3);
+
+  --sem-sub: #a6da95;
+  --sem-sub-soft: rgba(166, 218, 149, 0.14);
+  --sem-sub-border: rgba(166, 218, 149, 0.3);
+
+  --sem-exam: #eed49f;
+  --sem-exam-soft: rgba(238, 212, 159, 0.14);
+  --sem-exam-border: rgba(238, 212, 159, 0.3);
+
+  --sem-event: #c6a0f6;
+  --sem-event-soft: rgba(198, 160, 246, 0.14);
+  --sem-event-border: rgba(198, 160, 246, 0.3);
+
+  --sem-remote: #f5a97f;
+  --sem-remote-soft: rgba(245, 169, 127, 0.14);
+  --sem-remote-border: rgba(245, 169, 127, 0.3);
+
+  --shadow-card: 0 1px 3px rgba(10, 12, 20, 0.3);
+  --shadow-sheet: 0 -10px 40px rgba(8, 10, 18, 0.62);
+  --shadow-pill: 0 2px 8px rgba(10, 12, 20, 0.3);
+}
+
+/* 6. Catppuccin Mocha (Default) */
+:root[data-theme="mocha"] {
+  color-scheme: dark;
+  --bg-canvas: #1e1e2e;
+  --bg-surface: #262639;
+  --bg-surface-hover: #2f2f46;
+  --bg-elevated: #313244;
+  --bg-segment: #181825;
+  --bg-segment-active: #35364c;
+  --bg-glass: rgba(30, 30, 46, 0.82);
+  --bg-sheet: #1a1a28;
+  --bg-backdrop: rgba(10, 10, 18, 0.66);
+
+  --border-hairline: rgba(205, 214, 244, 0.085);
+  --border-strong: rgba(205, 214, 244, 0.15);
+
+  --text-primary: #cdd6f4;
+  --text-secondary: #a6adc8;
+  --text-tertiary: #7f849c;
+  --text-on-accent: #11111b;
+
+  --accent: #89b4fa;
+  --accent-soft: rgba(137, 180, 250, 0.16);
+  --accent-border: rgba(137, 180, 250, 0.34);
+
+  --sem-cancel: #f38ba8;
+  --sem-cancel-soft: rgba(243, 139, 168, 0.14);
+  --sem-cancel-border: rgba(243, 139, 168, 0.3);
+
+  --sem-sub: #a6e3a1;
+  --sem-sub-soft: rgba(166, 227, 161, 0.14);
+  --sem-sub-border: rgba(166, 227, 161, 0.3);
+
+  --sem-exam: #f9e2af;
+  --sem-exam-soft: rgba(249, 226, 175, 0.14);
+  --sem-exam-border: rgba(249, 226, 175, 0.3);
+
+  --sem-event: #cba6f7;
+  --sem-event-soft: rgba(203, 166, 247, 0.14);
+  --sem-event-border: rgba(203, 166, 247, 0.3);
+
+  --sem-remote: #fab387;
+  --sem-remote-soft: rgba(250, 179, 135, 0.14);
+  --sem-remote-border: rgba(250, 179, 135, 0.3);
+
+  --shadow-card: 0 1px 3px rgba(8, 8, 16, 0.32);
+  --shadow-sheet: 0 -10px 42px rgba(6, 6, 14, 0.68);
+  --shadow-pill: 0 2px 8px rgba(8, 8, 16, 0.32);
+}

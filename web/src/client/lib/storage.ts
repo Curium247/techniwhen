@@ -1,0 +1,191 @@
+import {
+  AppThemeId,
+  ClassesApiResponse,
+  DEFAULT_SUBJECT_FILTERS,
+  DEFAULT_USER_SETTINGS,
+  ScheduleBundle,
+  SchoolClass,
+  UserSettings,
+} from "../../shared/types";
+
+const SETTINGS_KEY = "techniwhen_settings_v2";
+const CLASSES_KEY = "techniwhen_classes_v2";
+const BUNDLE_PREFIX = "techniwhen_bundle_v2_";
+const SEEN_CHANGES_KEY = "techniwhen_seen_changes_v2";
+const NOTIFIED_EXAMS_KEY = "techniwhen_notified_exams_v2";
+
+export const THEME_META_COLORS: Record<AppThemeId, string> = {
+  black: "#000000",
+  white: "#F2F2F7",
+  latte: "#EFF1F5",
+  frappe: "#303446",
+  macchiato: "#24273A",
+  mocha: "#1E1E2E",
+};
+
+export const FALLBACK_GRADES_9_TO_12: SchoolClass[] = [
+  { cls: 1, grade: "ט", classNumber: 1, rawLabel: "ט' - 1", displayName: "ט' - 1" },
+  { cls: 2, grade: "ט", classNumber: 2, rawLabel: "ט' - 2", displayName: "ט' - 2" },
+  { cls: 3, grade: "ט", classNumber: 3, rawLabel: "ט' - 3", displayName: "ט' - 3" },
+  { cls: 4, grade: "ט", classNumber: 4, rawLabel: "ט' - 4", displayName: "ט' - 4" },
+  { cls: 37, grade: "ט", classNumber: 5, rawLabel: "ט' - 5", displayName: "ט' - 5" },
+  { cls: 8, grade: "י", classNumber: 1, rawLabel: "י' - 1", displayName: "י' - 1" },
+  { cls: 9, grade: "י", classNumber: 2, rawLabel: "י' - 2", displayName: "י' - 2" },
+  { cls: 10, grade: "י", classNumber: 3, rawLabel: "י' - 3", displayName: "י' - 3" },
+  { cls: 11, grade: "י", classNumber: 4, rawLabel: "י' - 4", displayName: "י' - 4" },
+  { cls: 12, grade: "י", classNumber: 5, rawLabel: "י' - 5", displayName: "י' - 5" },
+  { cls: 39, grade: "י", classNumber: 6, rawLabel: "י - 6", displayName: "י' - 6" },
+  { cls: 16, grade: "יא", classNumber: 1, rawLabel: "יא'- 1", displayName: "יא' - 1" },
+  { cls: 17, grade: "יא", classNumber: 2, rawLabel: "יא'- 2", displayName: "יא' - 2" },
+  { cls: 18, grade: "יא", classNumber: 3, rawLabel: "יא'- 3", displayName: "יא' - 3" },
+  { cls: 19, grade: "יא", classNumber: 4, rawLabel: "יא'- 4", displayName: "יא' - 4" },
+  { cls: 20, grade: "יא", classNumber: 5, rawLabel: "יא'- 5", displayName: "יא' - 5" },
+  { cls: 44, grade: "יא", classNumber: 6, rawLabel: "יא- 6", displayName: "יא' - 6" },
+  { cls: 23, grade: "יב", classNumber: 1, rawLabel: "יב'- 1", displayName: "יב' - 1" },
+  { cls: 24, grade: "יב", classNumber: 2, rawLabel: "יב'- 2", displayName: "יב' - 2" },
+  { cls: 25, grade: "יב", classNumber: 3, rawLabel: "יב'- 3", displayName: "יב' - 3" },
+  { cls: 26, grade: "יב", classNumber: 4, rawLabel: "יב'- 4", displayName: "יב' - 4" },
+  { cls: 27, grade: "יב", classNumber: 5, rawLabel: "יב'- 5", displayName: "יב' - 5" },
+  { cls: 45, grade: "יב", classNumber: 6, rawLabel: "יב'- 6", displayName: "יב' - 6" },
+];
+
+export const FALLBACK_COLLEGE_CLASSES: SchoolClass[] = [
+  { cls: 29, grade: "יג", classNumber: 1, rawLabel: "יג'- 1", displayName: "יג' - 1", isCollege: true },
+  { cls: 30, grade: "יג", classNumber: 2, rawLabel: "יג'- 2", displayName: "יג' - 2", isCollege: true },
+  { cls: 31, grade: "יג", classNumber: 3, rawLabel: "יג'- 3", displayName: "יג' - 3", isCollege: true },
+  { cls: 32, grade: "יג", classNumber: 4, rawLabel: "יג'- 4", displayName: "יג' - 4", isCollege: true },
+  { cls: 34, grade: "יד", classNumber: 1, rawLabel: "יד'- 1", displayName: "יד' - 1", isCollege: true },
+  { cls: 35, grade: "יד", classNumber: 2, rawLabel: "יד'- 2", displayName: "יד' - 2", isCollege: true },
+  { cls: 36, grade: "יד", classNumber: 3, rawLabel: "יד'- 3", displayName: "יד' - 3", isCollege: true },
+];
+
+export const FALLBACK_CLASSES_RESPONSE: ClassesApiResponse = {
+  grades9To12: FALLBACK_GRADES_9_TO_12,
+  collegeGrades13To14: FALLBACK_COLLEGE_CLASSES,
+  all: [...FALLBACK_GRADES_9_TO_12, ...FALLBACK_COLLEGE_CLASSES],
+};
+
+export function loadSettings(): UserSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_USER_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<UserSettings>;
+    return {
+      ...DEFAULT_USER_SETTINGS,
+      ...parsed,
+      // Always enforce compressed schedule even if legacy saved settings had combineConsecutive: false
+      combineConsecutive: true,
+      subjectFilters: {
+        ...DEFAULT_SUBJECT_FILTERS,
+        ...(parsed.subjectFilters ?? {}),
+        unitLevels: {
+          ...DEFAULT_SUBJECT_FILTERS.unitLevels,
+          ...(parsed.subjectFilters?.unitLevels ?? {}),
+        },
+        hiddenSubjects: Array.isArray(parsed.subjectFilters?.hiddenSubjects)
+          ? parsed.subjectFilters.hiddenSubjects
+          : [],
+      },
+    };
+  } catch {
+    return DEFAULT_USER_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: UserSettings): void {
+  try {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ ...settings, combineConsecutive: true }),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function applyThemeToDocument(theme: AppThemeId): void {
+  document.documentElement.setAttribute("data-theme", theme);
+  const meta = document.getElementById("meta-theme-color");
+  if (meta) {
+    meta.setAttribute("content", THEME_META_COLORS[theme] ?? THEME_META_COLORS.mocha);
+  }
+}
+
+export function loadCachedBundle(clsId: number): ScheduleBundle | null {
+  try {
+    const raw = localStorage.getItem(`${BUNDLE_PREFIX}${clsId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ScheduleBundle;
+    if (!parsed || parsed.cls !== clsId) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedBundle(clsId: number, bundle: ScheduleBundle): void {
+  try {
+    localStorage.setItem(`${BUNDLE_PREFIX}${clsId}`, JSON.stringify(bundle));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadCachedClasses(): ClassesApiResponse {
+  try {
+    const raw = localStorage.getItem(CLASSES_KEY);
+    if (!raw) return FALLBACK_CLASSES_RESPONSE;
+    const parsed = JSON.parse(raw) as ClassesApiResponse;
+    if (Array.isArray(parsed.grades9To12) && parsed.grades9To12.length > 0) {
+      return parsed;
+    }
+    return FALLBACK_CLASSES_RESPONSE;
+  } catch {
+    return FALLBACK_CLASSES_RESPONSE;
+  }
+}
+
+export function saveCachedClasses(data: ClassesApiResponse): void {
+  try {
+    localStorage.setItem(CLASSES_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadIdSet(key: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveIdSet(key: string, set: Set<string>): void {
+  try {
+    // Keep last 200 ids bounded
+    const arr = Array.from(set).slice(-200);
+    localStorage.setItem(key, JSON.stringify(arr));
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadSeenChangeIds(): Set<string> {
+  return loadIdSet(SEEN_CHANGES_KEY);
+}
+
+export function saveSeenChangeIds(set: Set<string>): void {
+  saveIdSet(SEEN_CHANGES_KEY, set);
+}
+
+export function loadNotifiedExamIds(): Set<string> {
+  return loadIdSet(NOTIFIED_EXAMS_KEY);
+}
+
+export function saveNotifiedExamIds(set: Set<string>): void {
+  saveIdSet(NOTIFIED_EXAMS_KEY, set);
+}

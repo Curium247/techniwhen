@@ -1,0 +1,39 @@
+{
+  "sourceUrl": "https://techni.shahaf.site/?tab=changestable&cls=24",
+  "moduleInstanceId": "13256",
+  "cookieName": "tt_cls_13256",
+  "grades9To12": [
+    { "cls": 1,  "grade": "ט",  "classNumber": 1, "rawLabel": "ט' - 1", "displayName": "ט' - 1" },
+    { "cls": 2,  "grade": "ט",  "classNumber": 2, "rawLabel": "ט' - 2", "displayName": "ט' - 2" },
+    { "cls": 3,  "grade": "ט",  "classNumber": 3, "rawLabel": "ט' - 3", "displayName": "ט' - 3" },
+    { "cls": 4,  "grade": "ט",  "classNumber": 4, "rawLabel": "ט' - 4", "displayName": "ט' - 4" },
+    { "cls": 37, "grade": "ט",  "classNumber": 5, "rawLabel": "ט' - 5", "displayName": "ט' - 5" },
+    { "cls": 8,  "grade": "י",  "classNumber": 1, "rawLabel": "י' - 1", "displayName": "י' - 1" },
+    { "cls": 9,  "grade": "י",  "classNumber": 2, "rawLabel": "י' - 2", "displayName": "י' - 2" },
+    { "cls": 10, "grade": "י",  "classNumber": 3, "rawLabel": "י' - 3", "displayName": "י' - 3" },
+    { "cls": 11, "grade": "י",  "classNumber": 4, "rawLabel": "י' - 4", "displayName": "י' - 4" },
+    { "cls": 12, "grade": "י",  "classNumber": 5, "rawLabel": "י' - 5", "displayName": "י' - 5" },
+    { "cls": 39, "grade": "י",  "classNumber": 6, "rawLabel": "י - 6",  "displayName": "י' - 6" },
+    { "cls": 16, "grade": "יא", "classNumber": 1, "rawLabel": "יא'- 1", "displayName": "יא' - 1" },
+    { "cls": 17, "grade": "יא", "classNumber": 2, "rawLabel": "יא'- 2", "displayName": "יא' - 2" },
+    { "cls": 18, "grade": "יא", "classNumber": 3, "rawLabel": "יא'- 3", "displayName": "יא' - 3" },
+    { "cls": 19, "grade": "יא", "classNumber": 4, "rawLabel": "יא'- 4", "displayName": "יא' - 4" },
+    { "cls": 20, "grade": "יא", "classNumber": 5, "rawLabel": "יא'- 5", "displayName": "יא' - 5" },
+    { "cls": 44, "grade": "יא", "classNumber": 6, "rawLabel": "יא- 6",  "displayName": "יא' - 6" },
+    { "cls": 23, "grade": "יב", "classNumber": 1, "rawLabel": "יב'- 1", "displayName": "יב' - 1" },
+    { "cls": 24, "grade": "יב", "classNumber": 2, "rawLabel": "יב'- 2", "displayName": "יב' - 2" },
+    { "cls": 25, "grade": "יב", "classNumber": 3, "rawLabel": "יב'- 3", "displayName": "יב' - 3" },
+    { "cls": 26, "grade": "יב", "classNumber": 4, "rawLabel": "יב'- 4", "displayName": "יב' - 4" },
+    { "cls": 27, "grade": "יב", "classNumber": 5, "rawLabel": "יב'- 5", "displayName": "יב' - 5" },
+    { "cls": 45, "grade": "יב", "classNumber": 6, "rawLabel": "יב'- 6", "displayName": "יב' - 6" }
+  ],
+  "collegeGrades13To14": [
+    { "cls": 29, "grade": "יג", "classNumber": 1, "rawLabel": "יג'- 1", "displayName": "יג' - 1" },
+    { "cls": 30, "grade": "יג", "classNumber": 2, "rawLabel": "יג'- 2", "displayName": "יג' - 2" },
+    { "cls": 31, "grade": "יג", "classNumber": 3, "rawLabel": "יג'- 3", "displayName": "יג' - 3" },
+    { "cls": 32, "grade": "יג", "classNumber": 4, "rawLabel": "יג'- 4", "displayName": "יג' - 4" },
+    { "cls": 34, "grade": "יד", "classNumber": 1, "rawLabel": "יד'- 1", "displayName": "יד' - 1" },
+    { "cls": 35, "grade": "יד", "classNumber": 2, "rawLabel": "יד'- 2", "displayName": "יד' - 2" },
+    { "cls": 36, "grade": "יד", "classNumber": 3, "rawLabel": "יד'- 3", "displayName": "יד' - 3" }
+  ]
+}

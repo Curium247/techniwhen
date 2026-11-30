@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-theme="mocha">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>techniwhen — מערכת שעות, שינויים ומבחנים</title>
+    <meta
+      name="description"
+      content="מערכת שעות חכמה, שינויים בזמן אמת ולוח מבחנים לטכני חיל האוויר חיפה"
+    />
+    <meta name="theme-color" content="#1E1E2E" id="meta-theme-color" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="techniwhen" />
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Rubik:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      // Prevent theme flash before React mounts
+      (function () {
+        try {
+          var raw = localStorage.getItem("techniwhen_settings_v2");
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.theme) {
+              document.documentElement.setAttribute("data-theme", parsed.theme);
+              var colors = {
+                black: "#000000",
+                white: "#F2F2F7",
+                latte: "#EFF1F5",
+                frappe: "#303446",
+                macchiato: "#24273A",
+                mocha: "#1E1E2E",
+              };
+              var meta = document.getElementById("meta-theme-color");
+              if (meta && colors[parsed.theme]) {
+                meta.setAttribute("content", colors[parsed.theme]);
+              }
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/client/main.tsx"></script>
+  </body>
+</html>
