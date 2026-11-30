@@ -1723,6 +1723,11 @@ select:focus-visible {
   unicode-bidi: isolate;
 }
 
+.about-link-row {
+  text-decoration: none;
+  color: inherit;
+}
+
 .about-disabled-row {
   width: 100%;
   text-align: start;

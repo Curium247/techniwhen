@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'techniwhen-v2.5.0';
+const CACHE_VERSION = 'techniwhen-v2.5.1';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const API_CACHE = `${CACHE_VERSION}-api`;
 

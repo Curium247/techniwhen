@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   ChevronDownIcon,
+  ChevronLeftIcon,
   CodeIcon,
   GitHubIcon,
   ShieldIcon,
@@ -61,11 +62,11 @@ export const AboutView: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            className="settings-row about-disabled-row"
-            disabled
-            aria-disabled="true"
+          <a
+            href="https://github.com/Curium247/techniwhen"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="settings-row settings-nav-row about-link-row"
           >
             <div className="settings-row-leading">
               <span className="settings-row-icon neutral">
@@ -78,14 +79,17 @@ export const AboutView: React.FC = () => {
                   </span>
                 </span>
                 <span className="settings-row-sub">
-                  קוד המקור של הפרויקט יעלה בקרוב
+                  <span className="about-ltr-inline" dir="ltr">
+                    Curium247/techniwhen
+                  </span>{" "}
+                  — קוד המקור והגרסאות
                 </span>
               </div>
             </div>
-            <span className="about-soon-badge" dir="ltr">
-              Coming Soon
+            <span className="settings-nav-chevron" aria-hidden="true">
+              <ChevronLeftIcon size={16} />
             </span>
-          </button>
+          </a>
         </div>
       </div>
 
@@ -194,8 +198,8 @@ export const AboutView: React.FC = () => {
                 <strong className="about-ltr-inline" dir="ltr">
                   techniwhen
                 </strong>{" "}
-                מפותחת ברוח הקוד הפתוח עבור תלמידים — קוד המקור של הפרויקט
-                יפורסם בקרוב באופן פומבי ב-
+                מפותחת בקוד פתוח עבור תלמידים — קוד המקור והגרסאות של הפרויקט
+                זמינים באופן פומבי ב-
                 <span className="about-ltr-inline" dir="ltr">
                   GitHub
                 </span>{" "}
