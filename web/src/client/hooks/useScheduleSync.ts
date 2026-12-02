@@ -3,6 +3,7 @@ import {
   BackgroundSyncRecord,
   BackgroundSyncStatus,
   ClassesApiResponse,
+  PythonPushStatus,
   ScheduleBundle,
   SyncWindowInfo,
   UserSettings,
@@ -21,7 +22,13 @@ import {
   saveCachedBundle,
   saveCachedClasses,
 } from "../lib/storage";
-import { checkAndNotifyUpdates, ToastMessage } from "../lib/notifications";
+import {
+  checkAndNotifyUpdates,
+  getNotificationPermission,
+  requestNotificationPermission,
+  sendTestNotification,
+  ToastMessage,
+} from "../lib/notifications";
 import {
   BG_CHANNEL_NAME,
   clearAppBadgeSafe,
@@ -35,6 +42,14 @@ import {
   syncSettingsToBackgroundDb,
   triggerSwBackgroundSync,
 } from "../lib/backgroundSync";
+import {
+  DEFAULT_PYTHON_PUSH_STATUS,
+  ensurePushSubscribed,
+  fetchPythonPushStatus,
+  syncSettingsToPython,
+  triggerPythonCheckNow,
+  triggerPythonTestNotification,
+} from "../lib/pushClient";
 
 interface UseScheduleSyncResult {
   classes: ClassesApiResponse;
@@ -45,9 +60,16 @@ interface UseScheduleSyncResult {
   error: string | null;
   syncInfo: SyncWindowInfo;
   bgStatus: BackgroundSyncStatus;
+  pythonPushStatus: PythonPushStatus;
   isTestingBgSync: boolean;
+  isSubscribingPush: boolean;
+  isSendingTestNotif: boolean;
   manualSync: () => Promise<void>;
   runBackgroundSyncTest: () => Promise<void>;
+  refreshPythonPushStatus: () => Promise<PythonPushStatus>;
+  enablePythonPush: () => Promise<NotificationPermission | "unsupported">;
+  sendSmartTestNotification: () => Promise<NotificationPermission | "unsupported">;
+  suppressAutoSyncOnce: () => void;
 }
 
 const DEFAULT_BG_STATUS: BackgroundSyncStatus = {
@@ -79,7 +101,12 @@ export function useScheduleSync(
   const [error, setError] = useState<string | null>(null);
   const [syncInfo, setSyncInfo] = useState<SyncWindowInfo>(() => getNextSyncInfo(new Date()));
   const [bgStatus, setBgStatus] = useState<BackgroundSyncStatus>(DEFAULT_BG_STATUS);
+  const [pythonPushStatus, setPythonPushStatus] = useState<PythonPushStatus>(
+    DEFAULT_PYTHON_PUSH_STATUS
+  );
   const [isTestingBgSync, setIsTestingBgSync] = useState(false);
+  const [isSubscribingPush, setIsSubscribingPush] = useState(false);
+  const [isSendingTestNotif, setIsSendingTestNotif] = useState(false);
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -88,15 +115,45 @@ export function useScheduleSync(
   const bundleRef = useRef(bundle);
   bundleRef.current = bundle;
   const loadedClassesRef = useRef<Set<number>>(new Set());
+  const skipNextSyncRef = useRef(false);
 
-  // Mirror settings + seen IDs to shared IndexedDB & register/unregister Periodic Background Sync
+  const suppressAutoSyncOnce = useCallback(() => {
+    skipNextSyncRef.current = true;
+    setPythonPushStatus(DEFAULT_PYTHON_PUSH_STATUS);
+  }, []);
+
+  const refreshPythonPushStatus = useCallback(async (): Promise<PythonPushStatus> => {
+    const pyStatus = await fetchPythonPushStatus();
+    setPythonPushStatus(pyStatus);
+    return pyStatus;
+  }, []);
+
+  // Mirror settings + seen IDs to shared IndexedDB, register Periodic Background Sync,
+  // and keep Python Background Notifier synced + subscribed when permitted.
   useEffect(() => {
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false;
+      return;
+    }
     let active = true;
     void (async () => {
       await syncSettingsToBackgroundDb(settings);
       await syncSeenIdsToBackgroundDb(loadSeenChangeIds(), loadNotifiedExamIds());
-      const status = await configureBackgroundSync(settings.backgroundSyncEnabled);
+      const [status] = await Promise.all([
+        configureBackgroundSync(settings.backgroundSyncEnabled),
+        syncSettingsToPython(settings),
+      ]);
       if (active) setBgStatus(status);
+
+      const wantsPush =
+        settings.backgroundSyncEnabled &&
+        (settings.notifyChanges || settings.notifyExamsWeek);
+      if (wantsPush && getNotificationPermission() === "granted") {
+        await ensurePushSubscribed(settings, { requestPermission: false });
+      }
+
+      const pyStatus = await fetchPythonPushStatus();
+      if (active) setPythonPushStatus(pyStatus);
     })();
     return () => {
       active = false;
@@ -346,6 +403,7 @@ export function useScheduleSync(
       void loadLastBackgroundRecord().then((rec) => {
         if (rec) setBgStatus((prev) => ({ ...prev, lastRecord: rec }));
       });
+      void refreshPythonPushStatus();
       if (!settingsRef.current.backgroundSyncEnabled) return;
       const lastFetched = bundleRef.current?.fetchedAt;
       if (navigator.onLine && shouldCatchUpOnResume(lastFetched, new Date())) {
@@ -365,7 +423,7 @@ export function useScheduleSync(
       window.removeEventListener("offline", handleOffline);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [fetchSchedule]);
+  }, [fetchSchedule, refreshPythonPushStatus]);
 
   // Dedicated Web Worker timer for accurate 06:00–17:00 (every 30 min) + 22:00 sync even in background tabs
   useEffect(() => {
@@ -414,17 +472,131 @@ export function useScheduleSync(
     });
   }, [fetchSchedule]);
 
+  const enablePythonPush = useCallback(async (): Promise<
+    NotificationPermission | "unsupported"
+  > => {
+    setIsSubscribingPush(true);
+    try {
+      const result = await ensurePushSubscribed(settingsRef.current, {
+        requestPermission: true,
+      });
+      const pyStatus = await fetchPythonPushStatus();
+      setPythonPushStatus(pyStatus);
+
+      if (result.ok && result.subscribed) {
+        onToast({
+          id: `push-sub-ok-${Date.now()}`,
+          title: "התראות רקע (Web Push) הופעלו",
+          body: "הדפדפן רשום לשירות ה-Python — תקבל התראות גם כשהטאב סגור.",
+        });
+      } else if (result.offline) {
+        onToast({
+          id: `push-sub-offline-${Date.now()}`,
+          title: "שירות ה-Python אינו מחובר כרגע",
+          body:
+            result.permission === "granted"
+              ? "הרשאת הדפדפן אושרה. הפעל את שירות ה-Python ברקע לחיבור אוטומטי."
+              : result.error ?? "הפעל את שירות ה-Python ברקע ונסה שוב.",
+        });
+      } else {
+        onToast({
+          id: `push-sub-fail-${Date.now()}`,
+          title: "לא ניתן היה להפעיל Web Push",
+          body: result.error ?? "בדוק את הרשאות הדפדפן ונסה שוב.",
+        });
+      }
+      return result.permission;
+    } finally {
+      setIsSubscribingPush(false);
+    }
+  }, [onToast]);
+
+  const sendSmartTestNotification = useCallback(async (): Promise<
+    NotificationPermission | "unsupported"
+  > => {
+    setIsSendingTestNotif(true);
+    try {
+      let perm = getNotificationPermission();
+      if (perm === "default") {
+        perm = await requestNotificationPermission();
+      }
+
+      await syncSettingsToPython(settingsRef.current, { immediate: true });
+      if (perm === "granted") {
+        await ensurePushSubscribed(settingsRef.current, { requestPermission: false });
+      }
+
+      const pyResult = await triggerPythonTestNotification();
+      const pyStatus = await fetchPythonPushStatus();
+      setPythonPushStatus(pyStatus);
+
+      if (
+        pyResult.ok &&
+        !pyResult.offline &&
+        ((pyResult.webPushSent ?? 0) > 0 || pyResult.desktopToastSent)
+      ) {
+        onToast({
+          id: `py-test-ok-${Date.now()}`,
+          title: "התראת בדיקה נשלחה",
+          body:
+            perm === "granted"
+              ? "התראות הדפדפן פעילות — תקבל עדכון על ביטולים, החלפות ומבחנים קרובים."
+              : "התראת הבדיקה נשלחה בהצלחה.",
+        });
+        return getNotificationPermission();
+      }
+
+      // Clean fallback to local browser notification if background push service is not connected
+      await sendTestNotification(onToast);
+      return getNotificationPermission();
+    } finally {
+      setIsSendingTestNotif(false);
+    }
+  }, [onToast]);
+
   const runBackgroundSyncTest = useCallback(async () => {
     setIsTestingBgSync(true);
     try {
-      await syncSettingsToBackgroundDb(settingsRef.current);
-      const record = await triggerSwBackgroundSync(true);
-      const status = await configureBackgroundSync(settingsRef.current.backgroundSyncEnabled);
-      setBgStatus({ ...status, lastRecord: record ?? status.lastRecord });
+      await Promise.all([
+        syncSettingsToBackgroundDb(settingsRef.current),
+        syncSettingsToPython(settingsRef.current, { immediate: true }),
+      ]);
 
-      if (record && record.status === "ok") {
+      const [pyResult, record] = await Promise.all([
+        triggerPythonCheckNow(),
+        triggerSwBackgroundSync(true),
+      ]);
+
+      const [status, pyStatus] = await Promise.all([
+        configureBackgroundSync(settingsRef.current.backgroundSyncEnabled),
+        fetchPythonPushStatus(),
+      ]);
+      setBgStatus({ ...status, lastRecord: record ?? status.lastRecord });
+      setPythonPushStatus(pyStatus);
+
+      const pyOk = Boolean(pyResult.ok && !pyResult.offline);
+      const swOk = Boolean(record && record.status === "ok");
+
+      if (pyOk && swOk) {
+        const updatedLabel = pyResult.lastUpdated || record?.lastUpdated;
         onToast({
-          id: `bg-test-ok-${Date.now()}`,
+          id: `bg-test-both-ok-${Date.now()}`,
+          title: "סנכרון רקע (Python + Service Worker) הצליח",
+          body: updatedLabel
+            ? `שני השירותים מסונכרנים • מעודכן ל-${updatedLabel}`
+            : "בדיקת הרקע הושלמה בהצלחה בשני השירותים.",
+        });
+      } else if (pyOk) {
+        onToast({
+          id: `bg-test-py-ok-${Date.now()}`,
+          title: "סנכרון שירות ה-Python הצליח",
+          body: pyResult.lastUpdated
+            ? `נבדק בהצלחה ברקע • מעודכן ל-${pyResult.lastUpdated}`
+            : "שירות ה-Python בדק את המערכת בהצלחה.",
+        });
+      } else if (swOk && record) {
+        onToast({
+          id: `bg-test-sw-ok-${Date.now()}`,
           title: "סנכרון רקע (Service Worker) הצליח",
           body: record.lastUpdated
             ? `נשלף ברקע בהצלחה • מעודכן ל-${record.lastUpdated}`
@@ -436,7 +608,9 @@ export function useScheduleSync(
           title: "לא ניתן היה להריץ סנכרון רקע כרגע",
           body: record?.reason
             ? `סיבה: ${record.reason}`
-            : "ודא שהדף נטען עם Service Worker פעיל ונסה שוב.",
+            : pyResult.error
+            ? `סיבה: ${pyResult.error}`
+            : "ודא שהדף נטען עם Service Worker פעיל או ששירות ה-Python רץ.",
         });
       }
     } finally {
@@ -453,8 +627,15 @@ export function useScheduleSync(
     error,
     syncInfo,
     bgStatus,
+    pythonPushStatus,
     isTestingBgSync,
+    isSubscribingPush,
+    isSendingTestNotif,
     manualSync,
     runBackgroundSyncTest,
+    refreshPythonPushStatus,
+    enablePythonPush,
+    sendSmartTestNotification,
+    suppressAutoSyncOnce,
   };
 }

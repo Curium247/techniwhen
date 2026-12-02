@@ -19,6 +19,7 @@ import { buildFallbackSeedBundle } from './seedData';
 
 export interface Env {
   ASSETS: Fetcher;
+  PUSH_SERVICE_URL?: string;
 }
 
 const UPSTREAM_BASE = 'https://techni.shahaf.site/';
@@ -30,7 +31,7 @@ const FETCH_HEADERS = {
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
@@ -252,6 +253,74 @@ async function handleScheduleRequest(
   }
 }
 
+async function handlePushProxyRequest(
+  request: Request,
+  url: URL,
+  env: Env,
+): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'POST') {
+    return jsonResponse(
+      { ok: false, error: 'Method Not Allowed' },
+      405,
+      { 'Cache-Control': 'no-store' },
+    );
+  }
+
+  const baseUrl = env.PUSH_SERVICE_URL?.trim();
+  if (!baseUrl) {
+    return jsonResponse(
+      {
+        ok: false,
+        offline: true,
+        error: 'Python notification service is not connected',
+      },
+      503,
+      { 'Cache-Control': 'no-store' },
+    );
+  }
+
+  const targetUrl = `${baseUrl.replace(/\/+$/, '')}${url.pathname}${url.search}`;
+  const forwardHeaders = new Headers();
+  forwardHeaders.set('Accept', 'application/json');
+  const contentType = request.headers.get('Content-Type');
+  if (contentType) {
+    forwardHeaders.set('Content-Type', contentType);
+  }
+
+  try {
+    const body =
+      request.method === 'GET' ? undefined : await request.arrayBuffer();
+    const upstream = await fetch(targetUrl, {
+      method: request.method,
+      headers: forwardHeaders,
+      body,
+      signal: AbortSignal.timeout(10000),
+    });
+
+    const responseHeaders = new Headers(CORS_HEADERS);
+    responseHeaders.set(
+      'Content-Type',
+      upstream.headers.get('Content-Type') || 'application/json; charset=utf-8',
+    );
+    responseHeaders.set('Cache-Control', 'no-store');
+
+    return new Response(upstream.body, {
+      status: upstream.status,
+      headers: responseHeaders,
+    });
+  } catch {
+    return jsonResponse(
+      {
+        ok: false,
+        offline: true,
+        error: 'Python notification service is not connected',
+      },
+      503,
+      { 'Cache-Control': 'no-store' },
+    );
+  }
+}
+
 export default {
   async fetch(
     request: Request,
@@ -262,6 +331,10 @@ export default {
 
     if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    if (url.pathname.startsWith('/api/push/')) {
+      return handlePushProxyRequest(request, url, env);
     }
 
     if (url.pathname === '/api/health') {

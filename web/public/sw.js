@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'techniwhen-v2.6.0';
+const CACHE_VERSION = 'techniwhen-v2.8.0';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const API_CACHE = `${CACHE_VERSION}-api`;
 
@@ -203,7 +203,11 @@ async function updateAppBadge(count) {
 
 /* ---------------- Core Background Sync Runner ---------------- */
 
-async function runBackgroundScheduleSync({ source = 'periodic', force = false } = {}) {
+async function runBackgroundScheduleSync({
+  source = 'periodic',
+  force = false,
+  suppressNotifications = false,
+} = {}) {
   const now = new Date();
   const settings = (await idbGet('settings')) || {
     selectedClsId: 24,
@@ -321,7 +325,9 @@ async function runBackgroundScheduleSync({ source = 'periodic', force = false } 
 
     // Fire native OS notifications directly from Service Worker when permitted
     const canNotify =
-      typeof Notification !== 'undefined' && Notification.permission === 'granted';
+      !suppressNotifications &&
+      typeof Notification !== 'undefined' &&
+      Notification.permission === 'granted';
 
     if (canNotify && settings.notifyChanges !== false && newChanges.length > 0) {
       const first = newChanges[0];
@@ -373,7 +379,7 @@ async function runBackgroundScheduleSync({ source = 'periodic', force = false } 
     }
 
     const totalNewAlerts = newChanges.length + upcomingNewExams.length;
-    if (totalNewAlerts > 0) {
+    if (!suppressNotifications && totalNewAlerts > 0) {
       await updateAppBadge(totalNewAlerts);
     }
 
@@ -444,6 +450,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Never cache or intercept live Push service endpoints
+  if (url.pathname.startsWith('/api/push/')) return;
 
   // API requests: Network-first with cache fallback so offline mode always shows last saved schedule
   if (url.pathname.startsWith('/api/')) {
@@ -532,56 +541,110 @@ self.addEventListener('sync', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  let payload = {
+  const payload = {
     title: 'techniwhen — עדכון חדש',
     body: 'התקבל עדכון חדש במערכת השעות.',
+    tag: 'techniwhen-push',
     url: '/',
+    badgeCount: undefined,
   };
-  try {
-    if (event.data) {
+
+  if (event.data) {
+    try {
       const parsed = event.data.json();
-      payload = { ...payload, ...parsed };
-    }
-  } catch {
-    if (event.data) {
-      payload.body = event.data.text() || payload.body;
+      if (parsed && typeof parsed === 'object') {
+        if (typeof parsed.title === 'string' && parsed.title.trim()) {
+          payload.title = parsed.title.trim();
+        }
+        if (typeof parsed.body === 'string' && parsed.body.trim()) {
+          payload.body = parsed.body.trim();
+        }
+        if (typeof parsed.tag === 'string' && parsed.tag.trim()) {
+          payload.tag = parsed.tag.trim();
+        }
+        if (typeof parsed.url === 'string' && parsed.url.trim()) {
+          payload.url = parsed.url.trim();
+        }
+        if (typeof parsed.badgeCount === 'number' && Number.isFinite(parsed.badgeCount)) {
+          payload.badgeCount = Math.max(0, Math.floor(parsed.badgeCount));
+        }
+      }
+    } catch {
+      try {
+        const rawText = event.data.text();
+        if (rawText && rawText.trim()) {
+          payload.body = rawText.trim();
+        }
+      } catch {
+        // Use fallback payload
+      }
     }
   }
 
-  event.waitUntil(
-    Promise.all([
-      self.registration.showNotification(payload.title, {
-        body: payload.body,
-        tag: payload.tag || 'techniwhen-push',
-        icon: '/icons/icon-192.png',
-        badge: '/icons/favicon.png',
-        dir: 'rtl',
-        lang: 'he',
-        data: { url: payload.url || '/' },
-      }),
-      runBackgroundScheduleSync({ source: 'periodic', force: true }),
-    ]),
+  // Always show the notification immediately without waiting on network refresh
+  const showPromise = self.registration.showNotification(payload.title, {
+    body: payload.body,
+    tag: payload.tag,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/favicon.png',
+    dir: 'rtl',
+    lang: 'he',
+    data: { url: payload.url },
+  });
+
+  const tasks = [showPromise];
+  if (typeof payload.badgeCount === 'number') {
+    tasks.push(updateAppBadge(payload.badgeCount));
+  }
+  // Refresh schedule cache in parallel without blocking or duplicating notifications
+  tasks.push(
+    runBackgroundScheduleSync({
+      source: 'push',
+      force: true,
+      suppressNotifications: true,
+    }),
   );
+
+  event.waitUntil(Promise.allSettled(tasks));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  const targetUrl =
+    (event.notification.data && typeof event.notification.data.url === 'string'
+      ? event.notification.data.url
+      : '/') || '/';
+  const fullTargetUrl = new URL(targetUrl, self.location.origin).href;
 
   event.waitUntil(
-    Promise.all([
+    Promise.allSettled([
       updateAppBadge(0),
-      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-        for (const client of clientList) {
-          if ('focus' in client) {
-            return client.focus();
+      self.clients
+        .matchAll({ type: 'window', includeUncontrolled: true })
+        .then(async (clientList) => {
+          for (const client of clientList) {
+            if ('focus' in client) {
+              await client.focus();
+              try {
+                client.postMessage({ type: 'NOTIFICATION_NAVIGATE', url: targetUrl });
+              } catch {
+                // Best-effort SPA tab hint
+              }
+              if ('navigate' in client && client.url !== fullTargetUrl) {
+                try {
+                  await client.navigate(fullTargetUrl);
+                } catch {
+                  // Ignore if browser blocks navigate on current client state
+                }
+              }
+              return client;
+            }
           }
-        }
-        if (self.clients.openWindow) {
-          return self.clients.openWindow(targetUrl);
-        }
-        return undefined;
-      }),
+          if (self.clients.openWindow) {
+            return self.clients.openWindow(fullTargetUrl);
+          }
+          return undefined;
+        }),
     ]),
   );
 });

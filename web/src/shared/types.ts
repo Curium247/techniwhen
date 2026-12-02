@@ -247,6 +247,7 @@ export interface DetectedSubjectsSummary {
 export interface UserSettings {
   selectedClsId: number;
   theme: AppThemeId;
+  largeText: boolean;
   combineConsecutive: boolean;
   showZeroHour: boolean;
   showCollegeClasses: boolean;
@@ -264,7 +265,65 @@ export interface BackgroundSyncRecord {
   newExamsCount: number;
   lastUpdated?: string;
   reason?: string;
-  source?: 'periodic' | 'oneshot' | 'manual' | 'visibility' | 'worker-timer';
+  source?: 'periodic' | 'oneshot' | 'manual' | 'visibility' | 'worker-timer' | 'push';
+}
+
+export interface PythonNotificationLogEntry {
+  id?: number;
+  sentAt?: string;
+  sent_at?: string;
+  kind?: string;
+  title: string;
+  body: string;
+  deliveryMethod?: string;
+  delivery_method?: string;
+  success?: boolean;
+}
+
+export interface PythonPushStatus {
+  connected: boolean;
+  running: boolean;
+  desktopToastEnabled: boolean;
+  subscriptionCount: number;
+  browserSubscribed: boolean;
+  syncedClsId: number | null;
+  nextSyncLabel: string | null;
+  lastSyncAt: string | null;
+  lastStatus: string | null;
+  lastError: string | null;
+  recentNotifications: PythonNotificationLogEntry[];
+}
+
+export interface PythonCheckNowResult {
+  ok: boolean;
+  offline?: boolean;
+  checkedAt?: string;
+  clsId?: number;
+  newChangesCount?: number;
+  newExamsCount?: number;
+  webPushSent?: number;
+  desktopToastSent?: boolean;
+  lastUpdated?: string;
+  error?: string;
+}
+
+export interface PythonTestNotificationResult {
+  ok: boolean;
+  offline?: boolean;
+  webPushSent?: number;
+  webPushFailed?: number;
+  desktopToastSent?: boolean;
+  message?: string;
+  error?: string;
+}
+
+export interface PythonDeleteDataResult {
+  ok: boolean;
+  offline?: boolean;
+  deletedSubscriptions?: number;
+  deletedState?: number;
+  unsubscribedBrowser?: boolean;
+  error?: string;
 }
 
 export interface BackgroundSyncStatus {
@@ -312,6 +371,7 @@ export const DEFAULT_SUBJECT_FILTERS: SubjectFilterConfig = {
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   selectedClsId: 24,
   theme: 'mocha',
+  largeText: false,
   combineConsecutive: true,
   showZeroHour: false,
   showCollegeClasses: false,

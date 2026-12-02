@@ -73,6 +73,7 @@ export function loadSettings(): UserSettings {
     return {
       ...DEFAULT_USER_SETTINGS,
       ...parsed,
+      largeText: Boolean(parsed.largeText),
       // Always enforce compressed schedule even if legacy saved settings had combineConsecutive: false
       combineConsecutive: true,
       subjectFilters: {
@@ -108,6 +109,81 @@ export function applyThemeToDocument(theme: AppThemeId): void {
   const meta = document.getElementById("meta-theme-color");
   if (meta) {
     meta.setAttribute("content", THEME_META_COLORS[theme] ?? THEME_META_COLORS.mocha);
+  }
+}
+
+export function applyLargeTextToDocument(largeText: boolean): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.setAttribute(
+    "data-large-text",
+    largeText ? "true" : "false"
+  );
+}
+
+export async function clearAllLocalData(): Promise<void> {
+  // 1. Clear all techniwhen_* keys in localStorage
+  if (typeof localStorage !== "undefined") {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith("techniwhen_") || key.startsWith("techniwhen-"))) {
+          keysToRemove.push(key);
+        }
+      }
+      for (const key of keysToRemove) {
+        localStorage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+
+  // 2. Delete techniwhen-bg-db in IndexedDB
+  if (typeof indexedDB !== "undefined") {
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
+      const timer =
+        typeof window !== "undefined" ? window.setTimeout(done, 2000) : undefined;
+      try {
+        const req = indexedDB.deleteDatabase("techniwhen-bg-db");
+        req.onsuccess = () => {
+          if (timer !== undefined) window.clearTimeout(timer);
+          done();
+        };
+        req.onerror = () => {
+          if (timer !== undefined) window.clearTimeout(timer);
+          done();
+        };
+        req.onblocked = () => {
+          if (timer !== undefined) window.clearTimeout(timer);
+          done();
+        };
+      } catch {
+        if (timer !== undefined) window.clearTimeout(timer);
+        done();
+      }
+    });
+  }
+
+  // 3. Clear techniwhen-* caches in Cache Storage
+  if (typeof caches !== "undefined") {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith("techniwhen-"))
+          .map((key) => caches.delete(key))
+      );
+    } catch {
+      // Ignore cache deletion errors
+    }
   }
 }
 

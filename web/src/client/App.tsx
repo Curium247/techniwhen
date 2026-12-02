@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { UserSettings } from "../shared/types";
+import {
+  DEFAULT_SUBJECT_FILTERS,
+  DEFAULT_USER_SETTINGS,
+  UserSettings,
+} from "../shared/types";
 import {
   detectSubjects,
   filterChanges,
@@ -8,11 +12,14 @@ import {
   processWeekSchedule,
 } from "../shared/scheduleEngine";
 import {
+  applyLargeTextToDocument,
   applyThemeToDocument,
+  clearAllLocalData,
   loadSettings,
   saveSettings,
 } from "./lib/storage";
-import { sendTestNotification, ToastMessage } from "./lib/notifications";
+import { deleteMyDataFromPython } from "./lib/pushClient";
+import { ToastMessage } from "./lib/notifications";
 import { useScheduleSync } from "./hooks/useScheduleSync";
 import { usePwaInstall } from "./hooks/usePwaInstall";
 import { ScheduleView } from "./components/ScheduleView";
@@ -38,6 +45,24 @@ import {
 
 type TabId = "schedule" | "changes" | "exams" | "events";
 
+function parseTabFromUrl(rawUrl: string): TabId | null {
+  try {
+    const u = new URL(rawUrl, window.location.origin);
+    const tab = u.searchParams.get("tab");
+    if (tab === "schedule" || tab === "changes" || tab === "exams" || tab === "events") {
+      return tab;
+    }
+  } catch {
+    // Ignore malformed URLs
+  }
+  return null;
+}
+
+function getInitialTab(): TabId {
+  if (typeof window === "undefined") return "schedule";
+  return parseTabFromUrl(window.location.href) ?? "schedule";
+}
+
 function getInitialDayIndex(): number {
   const dow = new Date().getDay(); // 0=Sun..6=Sat
   return dow === 6 ? 0 : dow;
@@ -45,12 +70,13 @@ function getInitialDayIndex(): number {
 
 export const App: React.FC = () => {
   const [settings, setSettings] = useState<UserSettings>(() => loadSettings());
-  const [activeTab, setActiveTab] = useState<TabId>("schedule");
+  const [activeTab, setActiveTab] = useState<TabId>(getInitialTab);
   const [weekMode, setWeekMode] = useState<"current" | "next">("current");
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(getInitialDayIndex);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [detail, setDetail] = useState<DetailItem | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [isDeletingData, setIsDeletingData] = useState(false);
 
   const pushToast = useCallback((msg: ToastMessage) => {
     setToasts((prev) => [...prev.slice(-2), msg]);
@@ -74,6 +100,10 @@ export const App: React.FC = () => {
     applyThemeToDocument(settings.theme);
   }, [settings.theme]);
 
+  useEffect(() => {
+    applyLargeTextToDocument(settings.largeText);
+  }, [settings.largeText]);
+
   const {
     classes,
     bundle,
@@ -82,11 +112,36 @@ export const App: React.FC = () => {
     isOnline,
     error,
     syncInfo,
-    bgStatus,
-    isTestingBgSync,
+    isSendingTestNotif,
     manualSync,
-    runBackgroundSyncTest,
+    refreshPythonPushStatus,
+    sendSmartTestNotification,
+    suppressAutoSyncOnce,
   } = useScheduleSync(settings, pushToast);
+
+  // Refresh live Python push status whenever Settings is opened
+  useEffect(() => {
+    if (settingsOpen) {
+      void refreshPythonPushStatus();
+    }
+  }, [settingsOpen, refreshPythonPushStatus]);
+
+  // Support tab navigation when clicking a Web Push / OS notification
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === "NOTIFICATION_NAVIGATE" && typeof event.data.url === "string") {
+        const targetTab = parseTabFromUrl(event.data.url);
+        if (targetTab) {
+          setActiveTab(targetTab);
+        }
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onSwMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener("message", onSwMessage);
+    };
+  }, []);
 
   const pwa = usePwaInstall();
 
@@ -172,13 +227,48 @@ export const App: React.FC = () => {
   }, [activeBundle, selectedClass]);
 
   const handleTestNotification = useCallback(() => {
-    void sendTestNotification(pushToast);
-  }, [pushToast]);
+    return sendSmartTestNotification();
+  }, [sendSmartTestNotification]);
+
+  const handleDeleteAllData = useCallback(async () => {
+    setIsDeletingData(true);
+    try {
+      suppressAutoSyncOnce();
+      const pyResult = await deleteMyDataFromPython();
+      await clearAllLocalData();
+
+      const freshDefaults: UserSettings = {
+        ...DEFAULT_USER_SETTINGS,
+        subjectFilters: {
+          ...DEFAULT_SUBJECT_FILTERS,
+          unitLevels: {},
+          hiddenSubjects: [],
+        },
+      };
+      applyThemeToDocument(freshDefaults.theme);
+      applyLargeTextToDocument(freshDefaults.largeText);
+      setSettings(freshDefaults);
+
+      pushToast({
+        id: `delete-all-data-${Date.now()}`,
+        title: "כל הנתונים נמחקו בהצלחה",
+        body: pyResult.offline
+          ? "הנתונים המקומיים, המטמון ומנוי הדפדפן נמחקו ואופסו לברירת המחדל."
+          : "כל הנתונים המקומיים, המטמון ורישום ההתראות ברקע נמחקו ואופסו לברירת המחדל.",
+      });
+    } finally {
+      setIsDeletingData(false);
+    }
+  }, [pushToast, suppressAutoSyncOnce]);
 
   const showInstallBanner = !pwa.isInstalled && !pwa.bannerDismissed;
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        דלג לתוכן הראשי
+      </a>
+
       {/* Soft Frosted-Glass Header */}
       <header className="app-header">
         <div className="header-inner">
@@ -230,7 +320,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="app-main">
+      <main id="main-content" tabIndex={-1} className="app-main">
         {/* Offline Banner */}
         {!isOnline && (
           <div className="subtle-banner offline-banner" role="status">
@@ -416,14 +506,14 @@ export const App: React.FC = () => {
         classes={classes}
         detectedSubjects={detectedSubjects}
         syncInfo={syncInfo}
-        bgStatus={bgStatus}
-        isTestingBgSync={isTestingBgSync}
+        isSendingTestNotif={isSendingTestNotif}
+        isDeletingData={isDeletingData}
         isOnline={isOnline}
         isSyncing={isSyncing}
         lastUpdated={activeBundle?.lastUpdated ?? ""}
         onManualSync={() => void manualSync()}
-        onTestBackgroundSync={() => void runBackgroundSyncTest()}
         onSendTestNotification={handleTestNotification}
+        onDeleteAllData={handleDeleteAllData}
         pwa={pwa}
       />
 

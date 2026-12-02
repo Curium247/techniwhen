@@ -31,6 +31,13 @@ web/.dev.vars
 web/.env.local
 web/.env.*.local
 
+# Python Background Notifier
+notifier/.venv/
+notifier/data/
+notifier/__pycache__/
+notifier/**/__pycache__/
+notifier/**/*.pyc
+
 # IDE & OS
 .idea/
 *.iml

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.8.0] - 2026-12-02
+
+### Added
+- **Python Background Notification & Web Push Service (`notifier/`)**:
+  - Standalone Python 3 background daemon (`notifier/server.py`, `vapid_keys.py`, `schedule_checker.py`, `push_sender.py`, `storage.py`) with EC P-256 VAPID Web Push (`pywebpush`), native Windows Desktop Toast support, SQLite persistence, and battery-saving scheduler (`06:00–17:00` every 30 min + once at `22:00`).
+  - Cloudflare Worker `/api/push/*` proxy (`web/src/worker/index.ts`) forwarding to configurable `PUSH_SERVICE_URL` with graceful `503` offline fallback, plus automatic client Push subscription and settings sync (`pushClient.ts`, `sw.js` `v2.8.0`).
+  - Right-to-Deletion API (`POST /api/push/delete-data`) and in-app **"מחק את כל הנתונים שלי"** button with 2-step confirmation clearing server rows, Web Push subscription, `localStorage`, `IndexedDB`, and `Cache Storage`.
+- **Israeli Legal Compliance & Accessibility (`ת"י 5568 / WCAG 2.1 AA`)**:
+  - Added [TERMS.md](TERMS.md) (non-affiliation disclaimer, AS-IS notice, Communications Law Amendment 40 anti-spam, Copyright Law 2007 / MIT) and [ACCESSIBILITY.md](ACCESSIBILITY.md).
+  - Updated [PRIVACY.md](PRIVACY.md) and in-app **Settings → אודות** (`v2.8`) for Israel's Protection of Privacy Law 5741-1981 & Amendment 13 (Section 11 voluntary opt-in Push disclosures, minors' privacy note, and deletion right).
+  - Added Skip-to-Content link (`דלג לתוכן הראשי`), `@media (prefers-reduced-motion: reduce)`, and **`טקסט מוגדל (נגישות)`** large-text toggle in Settings.
+
+### Changed
+- Simplified Settings UI by removing the manual background test button and hiding internal Python/Service Worker status rows while keeping background sync running silently.
+
+---
+
 ## [2.6.0] - 2026-11-30
 
 ### Added

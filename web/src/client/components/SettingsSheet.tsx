@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AppThemeId,
-  BackgroundSyncStatus,
   ClassesApiResponse,
   DetectedSubjectsSummary,
   GradeGroup,
@@ -33,14 +32,14 @@ interface SettingsSheetProps {
   classes: ClassesApiResponse;
   detectedSubjects: DetectedSubjectsSummary;
   syncInfo: SyncWindowInfo;
-  bgStatus: BackgroundSyncStatus;
-  isTestingBgSync: boolean;
+  isSendingTestNotif: boolean;
+  isDeletingData: boolean;
   isOnline: boolean;
   isSyncing: boolean;
   lastUpdated: string;
   onManualSync: () => void;
-  onTestBackgroundSync: () => void;
-  onSendTestNotification: () => void;
+  onSendTestNotification: () => Promise<NotificationPermission | "unsupported">;
+  onDeleteAllData: () => Promise<void>;
   pwa: PwaInstallState;
 }
 
@@ -126,6 +125,7 @@ const SwitchRow: React.FC<{
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={title}
       className={`toggle-switch ${checked ? "checked" : ""}`}
       onClick={() => onChange(!checked)}
     >
@@ -142,28 +142,30 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   classes,
   detectedSubjects,
   syncInfo,
-  bgStatus,
-  isTestingBgSync,
+  isSendingTestNotif,
+  isDeletingData,
   isOnline,
   isSyncing,
   lastUpdated,
   onManualSync,
-  onTestBackgroundSync,
   onSendTestNotification,
+  onDeleteAllData,
   pwa,
 }) => {
   const [notifPerm, setNotifPerm] = useState(() => getNotificationPermission());
   const [view, setView] = useState<"main" | "about">("main");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const sheetBodyRef = useRef<HTMLDivElement>(null);
 
   const availableClasses = useMemo(
-    () =>
-      settings.showCollegeClasses ? classes.all : classes.grades9To12,
+    () => (settings.showCollegeClasses ? classes.all : classes.grades9To12),
     [classes, settings.showCollegeClasses]
   );
 
   const selectedClass = useMemo(
-    () => availableClasses.find((c) => c.cls === settings.selectedClsId) ?? classes.all.find((c) => c.cls === settings.selectedClsId),
+    () =>
+      availableClasses.find((c) => c.cls === settings.selectedClsId) ??
+      classes.all.find((c) => c.cls === settings.selectedClsId),
     [availableClasses, classes.all, settings.selectedClsId]
   );
 
@@ -184,6 +186,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   useEffect(() => {
     if (!open) {
       setView("main");
+      setConfirmDelete(false);
       return;
     }
     setNotifPerm(getNotificationPermission());
@@ -198,6 +201,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
     if (sheetBodyRef.current) {
       sheetBodyRef.current.scrollTop = 0;
     }
+    setConfirmDelete(false);
   }, [view]);
 
   const classesInGrade = useMemo(
@@ -214,6 +218,17 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
       setNotifPerm(p);
     }
     onUpdateSettings((prev) => ({ ...prev, [field]: next }));
+  };
+
+  const handleTestNotifClick = async () => {
+    const perm = await onSendTestNotification();
+    setNotifPerm(perm);
+  };
+
+  const handleConfirmDelete = async () => {
+    await onDeleteAllData();
+    setConfirmDelete(false);
+    setNotifPerm(getNotificationPermission());
   };
 
   const toggleHiddenSubject = (baseSubject: string) => {
@@ -248,7 +263,13 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const hiddenSet = new Set(settings.subjectFilters.hiddenSubjects);
 
   return (
-    <div className="sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+    <div
+      className="sheet-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={view === "about" ? "אודות techniwhen" : "הגדרות"}
+    >
       <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         {view === "about" ? (
@@ -288,472 +309,526 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
 
         <div className="sheet-body" ref={sheetBodyRef}>
           {view === "about" ? (
-            <AboutView />
+            <AboutView
+              onDeleteAllData={onDeleteAllData}
+              isDeletingData={isDeletingData}
+            />
           ) : (
             <>
               {/* 1. My Class */}
-          <div className="settings-group">
-            <div className="settings-group-title">הכיתה שלי</div>
-            <div className="settings-card">
-              <div className="settings-row stacked">
-                <div className="segmented full-width" role="tablist" aria-label="שכבה">
-                  {grades.map((g) => (
-                    <button
-                      type="button"
-                      key={g}
-                      role="tab"
-                      aria-selected={selectedGrade === g}
-                      className={`segmented-btn ${selectedGrade === g ? "active" : ""}`}
-                      onClick={() => setSelectedGrade(g)}
+              <div className="settings-group">
+                <div className="settings-group-title">הכיתה שלי</div>
+                <div className="settings-card">
+                  <div className="settings-row stacked">
+                    <div
+                      className="segmented full-width"
+                      role="tablist"
+                      aria-label="שכבה"
                     >
-                      {g}&apos;
-                    </button>
-                  ))}
-                </div>
-
-                <div className="class-grid">
-                  {classesInGrade.map((cls) => (
-                    <button
-                      type="button"
-                      key={cls.cls}
-                      className={`class-choice-btn ${
-                        cls.cls === settings.selectedClsId ? "active" : ""
-                      }`}
-                      onClick={() =>
-                        onUpdateSettings((prev) => ({
-                          ...prev,
-                          selectedClsId: cls.cls,
-                        }))
-                      }
-                    >
-                      {cls.displayName}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <SwitchRow
-                title="הצג כיתות מכללה (יג'–יד')"
-                checked={settings.showCollegeClasses}
-                onChange={(val) =>
-                  onUpdateSettings((prev) => ({
-                    ...prev,
-                    showCollegeClasses: val,
-                  }))
-                }
-              />
-            </div>
-          </div>
-
-          {/* 2. My Subjects & Units Filter */}
-          <div className="settings-group">
-            <div className="settings-group-title">המקצועות והיח&quot;ל שלי</div>
-            <div className="settings-card">
-              <SwitchRow
-                title="לשון עולים"
-                subtitle="כשכבוי — מסיר את כל שיעורי, שינויי ומבחני לשון עולים מהמערכת"
-                checked={settings.subjectFilters.includeLashonOlim}
-                onChange={(val) =>
-                  onUpdateSettings((prev) => ({
-                    ...prev,
-                    subjectFilters: {
-                      ...prev.subjectFilters,
-                      includeLashonOlim: val,
-                    },
-                  }))
-                }
-              />
-
-              <SwitchRow
-                title='פיזיקה 5 יח"ל'
-                subtitle='כשכבוי — מסיר את שיעורי ומבחני פיזיקה 5 יח"ל מהמערכת ולוח המבחנים'
-                checked={settings.subjectFilters.includePhysics5}
-                onChange={(val) =>
-                  onUpdateSettings((prev) => ({
-                    ...prev,
-                    subjectFilters: {
-                      ...prev.subjectFilters,
-                      includePhysics5: val,
-                    },
-                  }))
-                }
-              />
-
-              {detectedSubjects.multiUnitSubjects.map((opt) => {
-                const currentLevel =
-                  settings.subjectFilters.unitLevels[opt.baseSubject] ?? "all";
-                return (
-                  <div className="settings-row stacked" key={opt.baseSubject}>
-                    <div className="settings-row-text">
-                      <span className="settings-row-title">
-                        {opt.displayName} — בחירת יח&quot;ל
-                      </span>
-                      <span className="settings-row-sub">
-                        הצג רק את רמת היחידות שלך במקצוע זה
-                      </span>
-                    </div>
-                    <div className="segmented full-width">
-                      <button
-                        type="button"
-                        className={`segmented-btn ${
-                          currentLevel === "all" ? "active" : ""
-                        }`}
-                        onClick={() => setUnitLevel(opt.baseSubject, "all")}
-                      >
-                        הכל
-                      </button>
-                      {opt.unitLevels.map((lvl) => (
+                      {grades.map((g) => (
                         <button
                           type="button"
-                          key={lvl}
+                          key={g}
+                          role="tab"
+                          aria-selected={selectedGrade === g}
                           className={`segmented-btn ${
-                            currentLevel === lvl ? "active" : ""
+                            selectedGrade === g ? "active" : ""
                           }`}
-                          onClick={() => setUnitLevel(opt.baseSubject, lvl)}
+                          onClick={() => setSelectedGrade(g)}
                         >
-                          {lvl} יח&quot;ל
+                          {g}&apos;
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="class-grid">
+                      {classesInGrade.map((cls) => (
+                        <button
+                          type="button"
+                          key={cls.cls}
+                          className={`class-choice-btn ${
+                            cls.cls === settings.selectedClsId ? "active" : ""
+                          }`}
+                          onClick={() =>
+                            onUpdateSettings((prev) => ({
+                              ...prev,
+                              selectedClsId: cls.cls,
+                            }))
+                          }
+                        >
+                          {cls.displayName}
                         </button>
                       ))}
                     </div>
                   </div>
-                );
-              })}
 
-              {detectedSubjects.otherSubjects.length > 0 && (
-                <div className="settings-row stacked">
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <div className="settings-row-text">
-                      <span className="settings-row-title">
-                        הסתרת מקצועות / מגמות נוספות
-                      </span>
-                      <span className="settings-row-sub">
-                        לחץ על מקצוע כדי להסתיר או להחזיר אותו למערכת
-                      </span>
-                    </div>
-                    {settings.subjectFilters.hiddenSubjects.length > 0 && (
-                      <button
-                        type="button"
-                        className="pill-ghost"
-                        onClick={() =>
-                          onUpdateSettings((prev) => ({
-                            ...prev,
-                            subjectFilters: {
-                              ...prev.subjectFilters,
-                              hiddenSubjects: [],
-                            },
-                          }))
-                        }
+                  <SwitchRow
+                    title="הצג כיתות מכללה (יג'–יד')"
+                    checked={settings.showCollegeClasses}
+                    onChange={(val) =>
+                      onUpdateSettings((prev) => ({
+                        ...prev,
+                        showCollegeClasses: val,
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+
+              {/* 2. My Subjects & Units Filter */}
+              <div className="settings-group">
+                <div className="settings-group-title">המקצועות והיח&quot;ל שלי</div>
+                <div className="settings-card">
+                  <SwitchRow
+                    title="לשון עולים"
+                    subtitle="כשכבוי — מסיר את כל שיעורי, שינויי ומבחני לשון עולים מהמערכת"
+                    checked={settings.subjectFilters.includeLashonOlim}
+                    onChange={(val) =>
+                      onUpdateSettings((prev) => ({
+                        ...prev,
+                        subjectFilters: {
+                          ...prev.subjectFilters,
+                          includeLashonOlim: val,
+                        },
+                      }))
+                    }
+                  />
+
+                  <SwitchRow
+                    title='פיזיקה 5 יח"ל'
+                    subtitle='כשכבוי — מסיר את שיעורי ומבחני פיזיקה 5 יח"ל מהמערכת ולוח המבחנים'
+                    checked={settings.subjectFilters.includePhysics5}
+                    onChange={(val) =>
+                      onUpdateSettings((prev) => ({
+                        ...prev,
+                        subjectFilters: {
+                          ...prev.subjectFilters,
+                          includePhysics5: val,
+                        },
+                      }))
+                    }
+                  />
+
+                  {detectedSubjects.multiUnitSubjects.map((opt) => {
+                    const currentLevel =
+                      settings.subjectFilters.unitLevels[opt.baseSubject] ??
+                      "all";
+                    return (
+                      <div
+                        className="settings-row stacked"
+                        key={opt.baseSubject}
                       >
-                        הצג הכל
-                      </button>
-                    )}
-                  </div>
-                  <div className="hidden-subjects-wrap">
-                    {detectedSubjects.otherSubjects.map((subj) => {
-                      const isHidden = hiddenSet.has(subj.baseSubject);
+                        <div className="settings-row-text">
+                          <span className="settings-row-title">
+                            {opt.displayName} — בחירת יח&quot;ל
+                          </span>
+                          <span className="settings-row-sub">
+                            הצג רק את רמת היחידות שלך במקצוע זה
+                          </span>
+                        </div>
+                        <div className="segmented full-width">
+                          <button
+                            type="button"
+                            className={`segmented-btn ${
+                              currentLevel === "all" ? "active" : ""
+                            }`}
+                            onClick={() => setUnitLevel(opt.baseSubject, "all")}
+                          >
+                            הכל
+                          </button>
+                          {opt.unitLevels.map((lvl) => (
+                            <button
+                              type="button"
+                              key={lvl}
+                              className={`segmented-btn ${
+                                currentLevel === lvl ? "active" : ""
+                              }`}
+                              onClick={() => setUnitLevel(opt.baseSubject, lvl)}
+                            >
+                              {lvl} יח&quot;ל
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {detectedSubjects.otherSubjects.length > 0 && (
+                    <div className="settings-row stacked">
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                        }}
+                      >
+                        <div className="settings-row-text">
+                          <span className="settings-row-title">
+                            הסתרת מקצועות / מגמות נוספות
+                          </span>
+                          <span className="settings-row-sub">
+                            לחץ על מקצוע כדי להסתיר או להחזיר אותו למערכת
+                          </span>
+                        </div>
+                        {settings.subjectFilters.hiddenSubjects.length > 0 && (
+                          <button
+                            type="button"
+                            className="pill-ghost"
+                            onClick={() =>
+                              onUpdateSettings((prev) => ({
+                                ...prev,
+                                subjectFilters: {
+                                  ...prev.subjectFilters,
+                                  hiddenSubjects: [],
+                                },
+                              }))
+                            }
+                          >
+                            הצג הכל
+                          </button>
+                        )}
+                      </div>
+                      <div className="hidden-subjects-wrap">
+                        {detectedSubjects.otherSubjects.map((subj) => {
+                          const isHidden = hiddenSet.has(subj.baseSubject);
+                          return (
+                            <button
+                              type="button"
+                              key={subj.baseSubject}
+                              className={`subject-toggle-pill ${
+                                isHidden ? "hidden-item" : ""
+                              }`}
+                              onClick={() =>
+                                toggleHiddenSubject(subj.baseSubject)
+                              }
+                            >
+                              {subj.displayName}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <SwitchRow
+                    title="הצג שעת אפס (07:25)"
+                    checked={settings.showZeroHour}
+                    onChange={(val) =>
+                      onUpdateSettings((prev) => ({
+                        ...prev,
+                        showZeroHour: val,
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+
+              {/* 3. Themes & Accessibility */}
+              <div className="settings-group">
+                <div className="settings-group-title">עיצוב וערכות נושא</div>
+                <div className="settings-card">
+                  <div className="theme-grid">
+                    {THEMES.map((t) => {
+                      const active = settings.theme === t.id;
                       return (
                         <button
                           type="button"
-                          key={subj.baseSubject}
-                          className={`subject-toggle-pill ${
-                            isHidden ? "hidden-item" : ""
-                          }`}
-                          onClick={() => toggleHiddenSubject(subj.baseSubject)}
+                          key={t.id}
+                          className={`theme-swatch ${active ? "active" : ""}`}
+                          onClick={() =>
+                            onUpdateSettings((prev) => ({
+                              ...prev,
+                              theme: t.id,
+                            }))
+                          }
                         >
-                          {subj.displayName}
+                          <div
+                            className="theme-preview-bar"
+                            style={{ background: t.canvas }}
+                          >
+                            <span
+                              style={{
+                                width: 24,
+                                height: 10,
+                                borderRadius: 4,
+                                background: t.surface,
+                                display: "inline-block",
+                              }}
+                            />
+                            <span className="theme-preview-dots">
+                              <span
+                                className="theme-preview-dot"
+                                style={{ background: t.accent }}
+                              />
+                              <span
+                                className="theme-preview-dot"
+                                style={{ background: t.sub }}
+                              />
+                              <span
+                                className="theme-preview-dot"
+                                style={{ background: t.cancel }}
+                              />
+                            </span>
+                          </div>
+                          <span className="theme-name">
+                            <span>{t.label}</span>
+                            {active && <CheckIcon size={14} />}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
+
+                  <SwitchRow
+                    title="טקסט מוגדל (נגישות)"
+                    subtitle="מגדיל את גודל הגופן באפליקציה לקריאות נוחה יותר"
+                    checked={settings.largeText}
+                    onChange={(val) =>
+                      onUpdateSettings((prev) => ({
+                        ...prev,
+                        largeText: val,
+                      }))
+                    }
+                  />
                 </div>
-              )}
+              </div>
 
-              <SwitchRow
-                title="הצג שעת אפס (07:25)"
-                checked={settings.showZeroHour}
-                onChange={(val) =>
-                  onUpdateSettings((prev) => ({ ...prev, showZeroHour: val }))
-                }
-              />
-            </div>
-          </div>
+              {/* 4. Battery-Saving Sync */}
+              <div className="settings-group">
+                <div className="settings-group-title">סנכרון חסכוני בסוללה</div>
+                <div className="settings-card">
+                  <SwitchRow
+                    title="הפעל ריצה וסנכרון ברקע"
+                    subtitle="מעדכן אוטומטית את המערכת, השינויים והמבחנים ברקע"
+                    checked={settings.backgroundSyncEnabled}
+                    onChange={(val) =>
+                      onUpdateSettings((prev) => ({
+                        ...prev,
+                        backgroundSyncEnabled: val,
+                      }))
+                    }
+                  />
 
-          {/* 3. Themes (6 Themes) */}
-          <div className="settings-group">
-            <div className="settings-group-title">עיצוב וערכות נושא</div>
-            <div className="settings-card">
-              <div className="theme-grid">
-                {THEMES.map((t) => {
-                  const active = settings.theme === t.id;
-                  return (
-                    <button
-                      type="button"
-                      key={t.id}
-                      className={`theme-swatch ${active ? "active" : ""}`}
-                      onClick={() =>
-                        onUpdateSettings((prev) => ({ ...prev, theme: t.id }))
-                      }
-                    >
-                      <div
-                        className="theme-preview-bar"
-                        style={{ background: t.canvas }}
-                      >
-                        <span
-                          style={{
-                            width: 24,
-                            height: 10,
-                            borderRadius: 4,
-                            background: t.surface,
-                            display: "inline-block",
-                          }}
-                        />
-                        <span className="theme-preview-dots">
-                          <span
-                            className="theme-preview-dot"
-                            style={{ background: t.accent }}
-                          />
-                          <span
-                            className="theme-preview-dot"
-                            style={{ background: t.sub }}
-                          />
-                          <span
-                            className="theme-preview-dot"
-                            style={{ background: t.cancel }}
-                          />
+                  <div className="settings-row">
+                    <div className="settings-row-text">
+                      <span className="settings-row-title">לוח זמנים אוטומטי</span>
+                      <span className="settings-row-sub">
+                        {syncInfo.windowLabelHe}
+                      </span>
+                    </div>
+                    <span
+                      className={`sync-dot ${
+                        !isOnline ? "offline" : isSyncing ? "syncing" : "online"
+                      }`}
+                    />
+                  </div>
+
+                  <div className="settings-row">
+                    <div className="settings-row-text">
+                      <span className="settings-row-title">הסנכרון הבא</span>
+                      <span className="settings-row-sub tabular-nums">
+                        {!settings.backgroundSyncEnabled
+                          ? "ריצה ברקע מושבתת — ניתן לסנכרן ידנית למטה"
+                          : isOnline
+                          ? syncInfo.statusLabelHe
+                          : "מצב לא מקוון — יסונכרן אוטומטית כשיחזור החיבור"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {lastUpdated && (
+                    <div className="settings-row">
+                      <div className="settings-row-text">
+                        <span className="settings-row-title">
+                          עדכון אחרון באתר בית הספר
+                        </span>
+                        <span className="settings-row-sub tabular-nums">
+                          {lastUpdated}
                         </span>
                       </div>
-                      <span className="theme-name">
-                        <span>{t.label}</span>
-                        {active && <CheckIcon size={14} />}
-                      </span>
+                    </div>
+                  )}
+
+                  <div className="settings-row">
+                    <button
+                      type="button"
+                      className="action-btn full"
+                      onClick={onManualSync}
+                      disabled={isSyncing}
+                    >
+                      <RefreshIcon size={15} />
+                      {isSyncing ? "מסנכרן כעת..." : "סנכרן עכשיו"}
                     </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* 4. Battery-Saving Sync & Background Execution */}
-          <div className="settings-group">
-            <div className="settings-group-title">ריצה ברקע וסנכרון חסכוני בסוללה</div>
-            <div className="settings-card">
-              <SwitchRow
-                title="הפעל ריצה וסנכרון ברקע"
-                subtitle="מעדכן אוטומטית ברקע דרך Service Worker + Web Worker גם כשהאפליקציה ממוזערת או סגורה"
-                checked={settings.backgroundSyncEnabled}
-                onChange={(val) =>
-                  onUpdateSettings((prev) => ({
-                    ...prev,
-                    backgroundSyncEnabled: val,
-                  }))
-                }
-              />
-
-              <div className="settings-row">
-                <div className="settings-row-text">
-                  <span className="settings-row-title">{bgStatus.modeLabelHe}</span>
-                  <span className="settings-row-sub">{bgStatus.modeDetailHe}</span>
-                </div>
-                <span
-                  className={`sync-dot ${
-                    !settings.backgroundSyncEnabled
-                      ? "offline"
-                      : bgStatus.swActive
-                      ? "online"
-                      : "syncing"
-                  }`}
-                />
-              </div>
-
-              <div className="settings-row">
-                <div className="settings-row-text">
-                  <span className="settings-row-title">לוח זמנים אוטומטי</span>
-                  <span className="settings-row-sub">
-                    {syncInfo.windowLabelHe}
-                  </span>
-                </div>
-                <span
-                  className={`sync-dot ${
-                    !isOnline ? "offline" : isSyncing ? "syncing" : "online"
-                  }`}
-                />
-              </div>
-
-              <div className="settings-row">
-                <div className="settings-row-text">
-                  <span className="settings-row-title">הסנכרון הבא</span>
-                  <span className="settings-row-sub tabular-nums">
-                    {!settings.backgroundSyncEnabled
-                      ? "ריצה ברקע מושבתת — ניתן לסנכרן ידנית למטה"
-                      : isOnline
-                      ? syncInfo.statusLabelHe
-                      : "מצב לא מקוון — יסונכרן אוטומטית ברקע כשיחזור החיבור"}
-                  </span>
-                </div>
-              </div>
-
-              {bgStatus.lastRecord && (
-                <div className="settings-row">
-                  <div className="settings-row-text">
-                    <span className="settings-row-title">סנכרון רקע אחרון</span>
-                    <span className="settings-row-sub tabular-nums">
-                      {new Date(bgStatus.lastRecord.timestamp).toLocaleTimeString("he-IL", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                      {" • "}
-                      {bgStatus.lastRecord.status === "ok"
-                        ? "הושלם בהצלחה"
-                        : bgStatus.lastRecord.status === "skipped_window"
-                        ? "דילוג (מצב חיסכון בסוללה)"
-                        : "שגיאת רשת"}
-                    </span>
                   </div>
                 </div>
-              )}
+              </div>
 
-              {lastUpdated && (
-                <div className="settings-row">
-                  <div className="settings-row-text">
-                    <span className="settings-row-title">עדכון אחרון באתר בית הספר</span>
-                    <span className="settings-row-sub tabular-nums">{lastUpdated}</span>
+              {/* 5. Notifications */}
+              <div className="settings-group">
+                <div className="settings-group-title">התראות</div>
+                <div className="settings-card">
+                  <SwitchRow
+                    title="ביטולים והחלפות מורה"
+                    subtitle="התראה כשמופיע ביטול במערכת שעות או החלפת מורה"
+                    checked={settings.notifyChanges}
+                    onChange={(val) =>
+                      void handleToggleNotify("notifyChanges", val)
+                    }
+                  />
+                  <SwitchRow
+                    title="מבחנים קרובים (עד 7 ימים)"
+                    subtitle="תזכורת אוטומטית למבחנים בשבוע הקרוב"
+                    checked={settings.notifyExamsWeek}
+                    onChange={(val) =>
+                      void handleToggleNotify("notifyExamsWeek", val)
+                    }
+                  />
+                  <div className="settings-row stacked">
+                    <div className="settings-row-text">
+                      <span className="settings-row-title">הרשאת דפדפן</span>
+                      <span className="settings-row-sub">
+                        {notifPerm === "granted"
+                          ? "מאושרת — התראות דפדפן פעילות"
+                          : notifPerm === "denied"
+                          ? "חסומה בדפדפן — יוצגו התראות בתוך האפליקציה"
+                          : "אשר התראות כדי לקבל עדכונים גם כשהאפליקציה ברקע"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="action-btn full"
+                      onClick={() => void handleTestNotifClick()}
+                      disabled={isSendingTestNotif}
+                    >
+                      <BellIcon size={15} />
+                      {isSendingTestNotif
+                        ? "שולח בדיקה..."
+                        : "שלח התראת בדיקה"}
+                    </button>
                   </div>
                 </div>
-              )}
-
-              <div className="settings-row" style={{ gap: 8 }}>
-                <button
-                  type="button"
-                  className="action-btn full"
-                  onClick={onManualSync}
-                  disabled={isSyncing}
-                >
-                  <RefreshIcon size={15} />
-                  {isSyncing ? "מסנכרן כעת..." : "סנכרן עכשיו"}
-                </button>
-                <button
-                  type="button"
-                  className="action-btn full"
-                  onClick={onTestBackgroundSync}
-                  disabled={isTestingBgSync || !bgStatus.swActive}
-                >
-                  <RefreshIcon size={15} />
-                  {isTestingBgSync ? "מריץ ברקע..." : "בדוק סנכרון רקע"}
-                </button>
               </div>
-            </div>
-          </div>
 
-          {/* 5. Notifications */}
-          <div className="settings-group">
-            <div className="settings-group-title">התראות</div>
-            <div className="settings-card">
-              <SwitchRow
-                title="ביטולים והחלפות מורה"
-                subtitle="התראה כשמופיע ביטול במערכת שעות או החלפת מורה"
-                checked={settings.notifyChanges}
-                onChange={(val) => void handleToggleNotify("notifyChanges", val)}
-              />
-              <SwitchRow
-                title="מבחנים קרובים (עד 7 ימים)"
-                subtitle="תזכורת אוטומטית למבחנים בשבוע הקרוב"
-                checked={settings.notifyExamsWeek}
-                onChange={(val) => void handleToggleNotify("notifyExamsWeek", val)}
-              />
-              <div className="settings-row">
-                <div className="settings-row-text">
-                  <span className="settings-row-title">הרשאת דפדפן</span>
-                  <span className="settings-row-sub">
-                    {notifPerm === "granted"
-                      ? "מאושרת — התראות מערכת פעילות"
-                      : notifPerm === "denied"
-                      ? "חסומה בדפדפן — יוצגו התראות בתוך האפליקציה"
-                      : "ניתן לאשר בלחיצה על בדיקה"}
-                  </span>
+              {/* 6. Install App (Chrome & Firefox) */}
+              <div className="settings-group">
+                <div className="settings-group-title">
+                  התקנת אפליקציה (Chrome &amp; Firefox)
                 </div>
-                <button
-                  type="button"
-                  className="action-btn"
-                  onClick={onSendTestNotification}
-                >
-                  <BellIcon size={15} />
-                  שלח התראת בדיקה
-                </button>
+                <div className="settings-card">
+                  <div className="settings-row stacked">
+                    <div className="settings-row-text">
+                      <span className="settings-row-title">
+                        {pwa.isInstalled
+                          ? "מותקן כאפליקציה ✓"
+                          : "התקן את techniwhen למסך הבית"}
+                      </span>
+                      <span className="settings-row-sub">
+                        {pwa.isInstalled
+                          ? "האפליקציה פועלת במצב עצמאי עם שמירה אוטומטית למצב אופליין."
+                          : pwa.canNativePrompt
+                          ? "התקנה מיידית בלחיצה אחת ישירות מהדפדפן."
+                          : pwa.browser === "firefox-android"
+                          ? "ב-Firefox באנדרואיד: תפריט ⋮ ← התקן / הוסף למסך הבית."
+                          : pwa.browser === "firefox-desktop"
+                          ? "נתמך ב-Firefox וב-Chrome עם עבודה מלאה גם ללא אינטרנט."
+                          : "זמין להתקנה מ-Chrome, Edge, Firefox ו-Safari."}
+                      </span>
+                    </div>
+                    {!pwa.isInstalled && (
+                      <button
+                        type="button"
+                        className="action-btn primary full"
+                        onClick={() => void pwa.triggerInstall()}
+                      >
+                        <DownloadIcon size={16} />
+                        {pwa.canNativePrompt
+                          ? "התקן אפליקציה עכשיו"
+                          : "הוראות התקנה (Chrome / Firefox / Safari)"}
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* 6. Install App (Chrome & Firefox) */}
-          <div className="settings-group">
-            <div className="settings-group-title">התקנת אפליקציה (Chrome &amp; Firefox)</div>
-            <div className="settings-card">
-              <div className="settings-row stacked">
-                <div className="settings-row-text">
-                  <span className="settings-row-title">
-                    {pwa.isInstalled
-                      ? "מותקן כאפליקציה ✓"
-                      : "התקן את techniwhen למסך הבית"}
-                  </span>
-                  <span className="settings-row-sub">
-                    {pwa.isInstalled
-                      ? "האפליקציה פועלת במצב עצמאי עם שמירה אוטומטית למצב אופליין."
-                      : pwa.canNativePrompt
-                      ? "התקנה מיידית בלחיצה אחת ישירות מהדפדפן."
-                      : pwa.browser === "firefox-android"
-                      ? "ב-Firefox באנדרואיד: תפריט ⋮ ← התקן / הוסף למסך הבית."
-                      : pwa.browser === "firefox-desktop"
-                      ? "נתמך ב-Firefox וב-Chrome עם עבודה מלאה גם ללא אינטרנט."
-                      : "זמין להתקנה מ-Chrome, Edge, Firefox ו-Safari."}
-                  </span>
+              {/* 7. Privacy & Right to Deletion */}
+              <div className="settings-group">
+                <div className="settings-group-title">פרטיות ונתונים</div>
+                <div className="settings-card">
+                  <div className="settings-row stacked">
+                    <div className="settings-row-text">
+                      <span className="settings-row-title">
+                        מחק את כל הנתונים שלי
+                      </span>
+                      <span className="settings-row-sub">
+                        מוחק את כל ההעדפות המקומיות, המטמון ורישום ההתראות ומאפס
+                        לברירת המחדל
+                      </span>
+                    </div>
+
+                    {!confirmDelete ? (
+                      <button
+                        type="button"
+                        className="action-btn danger full"
+                        onClick={() => setConfirmDelete(true)}
+                        disabled={isDeletingData}
+                      >
+                        מחק את כל הנתונים שלי
+                      </button>
+                    ) : (
+                      <div className="delete-confirm-box" role="alert">
+                        <span className="delete-confirm-text">
+                          האם למחוק לצמיתות את כל הנתונים השמורים וההתראות?
+                        </span>
+                        <div className="delete-confirm-actions">
+                          <button
+                            type="button"
+                            className="action-btn danger-solid"
+                            onClick={() => void handleConfirmDelete()}
+                            disabled={isDeletingData}
+                          >
+                            {isDeletingData ? "מוחק..." : "אישור מחיקה"}
+                          </button>
+                          <button
+                            type="button"
+                            className="action-btn"
+                            onClick={() => setConfirmDelete(false)}
+                            disabled={isDeletingData}
+                          >
+                            ביטול
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                {!pwa.isInstalled && (
+              </div>
+
+              {/* 8. About */}
+              <div className="settings-group">
+                <div className="settings-group-title">אודות</div>
+                <div className="settings-card">
                   <button
                     type="button"
-                    className="action-btn primary full"
-                    onClick={() => void pwa.triggerInstall()}
+                    className="settings-row settings-nav-row"
+                    onClick={() => setView("about")}
                   >
-                    <DownloadIcon size={16} />
-                    {pwa.canNativePrompt
-                      ? "התקן אפליקציה עכשיו"
-                      : "הוראות התקנה (Chrome / Firefox / Safari)"}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* 7. About */}
-          <div className="settings-group">
-            <div className="settings-group-title">אודות</div>
-            <div className="settings-card">
-              <button
-                type="button"
-                className="settings-row settings-nav-row"
-                onClick={() => setView("about")}
-              >
-                <div className="settings-row-leading">
-                  <span className="settings-row-icon accent">
-                    <InfoIcon size={17} />
-                  </span>
-                  <div className="settings-row-text">
-                    <span className="settings-row-title">אודות techniwhen</span>
-                    <span className="settings-row-sub">
-                      יוצר האפליקציה, פרטיות, קוד פתוח ו-GitHub
+                    <div className="settings-row-leading">
+                      <span className="settings-row-icon accent">
+                        <InfoIcon size={17} />
+                      </span>
+                      <div className="settings-row-text">
+                        <span className="settings-row-title">אודות techniwhen</span>
+                        <span className="settings-row-sub">
+                          יוצר האפליקציה, פרטיות, תנאי שימוש, נגישות ו-GitHub
+                        </span>
+                      </div>
+                    </div>
+                    <span className="settings-row-chevron" aria-hidden="true">
+                      <ChevronLeftIcon size={17} />
                     </span>
-                  </div>
+                  </button>
                 </div>
-                <span className="settings-row-chevron" aria-hidden="true">
-                  <ChevronLeftIcon size={17} />
-                </span>
-              </button>
-            </div>
-          </div>
+              </div>
             </>
           )}
         </div>
