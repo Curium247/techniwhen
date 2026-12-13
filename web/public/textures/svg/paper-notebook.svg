@@ -1,0 +1,6 @@
+<!-- Notebook paper: cream, blue ruled lines every 30px, red margin. Tile vertically; margin sits 34px from the right edge (RTL). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="30" viewBox="0 0 400 30" preserveAspectRatio="none">
+  <rect width="400" height="30" fill="#fdf6e3"/>
+  <rect y="29" width="400" height="1" fill="#c9dcf2"/>
+  <rect x="366" width="2" height="30" fill="#f2a1a1"/>
+</svg>

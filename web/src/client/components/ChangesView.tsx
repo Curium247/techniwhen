@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { ScheduleChangeItem } from "../../shared/types";
 import { formatHoursRangeHe } from "../../shared/scheduleEngine";
-import { ChangesIcon, ClockIcon, MapPinIcon, UserIcon } from "./Icons";
+import { ClockIcon, MapPinIcon, UserIcon } from "./Icons";
+import { EmptyIllustration, WavyRule } from "./SketchIllustrations";
 
 interface ChangesViewProps {
   changes: ScheduleChangeItem[];
@@ -52,7 +53,9 @@ export const ChangesView: React.FC<ChangesViewProps> = ({
     <section aria-label="שינויים במערכת">
       <div className="page-header">
         <div>
-          <h1 className="page-title">שינויים במערכת</h1>
+          <h1 className="page-title">
+            <span className="sk-highlight">שינויים במערכת</span>
+          </h1>
           <p className="page-subtitle">ביטולים והחלפות מורה מסוננים לפי המקצועות שלך</p>
         </div>
       </div>
@@ -81,10 +84,14 @@ export const ChangesView: React.FC<ChangesViewProps> = ({
         </button>
       </div>
 
+      <div className="sk-divider-wrap">
+        <WavyRule />
+      </div>
+
       {grouped.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-icon">
-            <ChangesIcon size={22} />
+        <div className="empty-state sk-dashed-box">
+          <div className="empty-illustration-wrap">
+            <EmptyIllustration kind="changes" size={150} />
           </div>
           <div className="empty-title">אין שינויים להצגה</div>
           <div className="empty-sub">
@@ -96,21 +103,32 @@ export const ChangesView: React.FC<ChangesViewProps> = ({
           <div className="date-group" key={group.label}>
             <div className="date-group-label">
               <span>{group.label}</span>
-              <span>{group.items.length}</span>
+              <span className="date-group-count tabular-nums">{group.items.length}</span>
             </div>
             <div className="lesson-list">
-              {group.items.map((item) => {
+              {group.items.map((item, idx) => {
                 const isCancel = item.type === "cancellation";
                 return (
                   <button
                     type="button"
                     key={item.id}
-                    className={`info-card ${isCancel ? "accent-cancel" : "accent-sub"}`}
+                    className={`info-card sk-pop-in ${
+                      isCancel ? "accent-cancel sk-card--striped" : "accent-sub"
+                    }`}
+                    style={
+                      {
+                        "--subj": isCancel ? "var(--sem-cancel)" : "var(--sem-sub)",
+                        "--stagger": idx,
+                      } as React.CSSProperties
+                    }
                     onClick={() => onSelectChange(item)}
                   >
                     <div className="info-card-header">
-                      <span className="info-card-title">
-                        {item.subject || item.teacher}
+                      <span
+                        className="info-card-title"
+                        style={isCancel ? { color: "var(--sem-cancel)" } : undefined}
+                      >
+                        {isCancel ? "שיעור מבוטל" : item.subject || item.teacher}
                       </span>
                       <span className={`status-pill ${item.type}`}>
                         {isCancel ? "ביטול" : "החלפת מורה"}
@@ -119,7 +137,7 @@ export const ChangesView: React.FC<ChangesViewProps> = ({
 
                     <div className="info-card-sub">
                       {isCancel
-                        ? `שיעור בוטל • ${item.teacher}`
+                        ? `שיעור בוטל • ${formatHoursRangeHe(item.hour, item.endHour ?? item.hour)}`
                         : `${item.substituteTeacher ? `מילוי מקום: ${item.substituteTeacher}` : "החלפת מורה"} (במקום ${item.teacher})`}
                     </div>
 
@@ -129,7 +147,7 @@ export const ChangesView: React.FC<ChangesViewProps> = ({
                         {item.startTime}–{item.endTime} •{" "}
                         {formatHoursRangeHe(item.hour, item.endHour ?? item.hour)}
                       </span>
-                      {item.room && (
+                      {!isCancel && item.room && (
                         <span className="info-pill-inline">
                           <MapPinIcon size={13} />
                           {item.room}

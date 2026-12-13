@@ -870,3 +870,85 @@ def test_http_delete_data_endpoint(tmp_path: Path) -> None:
         httpd.shutdown()
         httpd.server_close()
         app.stop()
+
+
+def test_custom_exam_reminder_days(tmp_path: Path) -> None:
+    db = NotifierStorage(db_path=tmp_path / "exam_days.db")
+    keys = generate_vapid_keys()
+    toasts: list[tuple[str, str]] = []
+
+    sender = PushSender(
+        db,
+        keys,
+        desktop_toast_enabled=True,
+        toast_fn=lambda t, b: (toasts.append((t, b)) or (True, None)),
+    )
+
+    db.upsert_subscription(
+        client_id="c-rem",
+        endpoint="https://push.example/rem",
+        p256dh="pub",
+        auth="auth",
+        settings={
+            "selectedClsId": 24,
+            "notifyChanges": False,
+            "notifyExamsWeek": True,
+            "examReminderDays": [3, 1],
+        },
+    )
+
+    bundle: dict[str, Any] = {
+        "cls": 24,
+        "lastUpdated": "15.03.2026 08:00",
+        "changes": [],
+        "exams": [
+            {
+                "id": "ex-5d",
+                "isoDate": "2026-03-20",
+                "date": "20.03.2026",
+                "dayOfWeek": "יום שישי",
+                "subject": "פיזיקה",
+                "title": "מבחן בפיזיקה",
+                "startTime": "08:10",
+                "endTime": "09:40",
+                "room": "12",
+            },
+            {
+                "id": "ex-3d",
+                "isoDate": "2026-03-18",
+                "date": "18.03.2026",
+                "dayOfWeek": "יום רביעי",
+                "subject": "מתמטיקה",
+                "title": "מבחן במתמטיקה",
+                "startTime": "08:10",
+                "endTime": "09:40",
+                "room": "14",
+            },
+        ],
+    }
+
+    now_holder = {"now": datetime(2026, 3, 15, 9, 0)}
+    checker = ScheduleChecker(
+        db,
+        sender,
+        fetch_fn=lambda _cls, _cache: bundle,
+        now_fn=lambda: now_holder["now"],
+    )
+
+    # On Mar 15: ex-5d is 5 days away (> max threshold 3 -> skipped); ex-3d is 3 days away -> fires bucket 3
+    r1 = checker.check_client("c-rem", force=True)
+    assert r1["newExamsCount"] == 1
+    assert len(toasts) == 1
+    assert "מתמטיקה" in toasts[0][0]
+
+    # On Mar 17: ex-3d is now 1 day away -> fires bucket 1; ex-5d is 3 days away -> fires bucket 3
+    now_holder["now"] = datetime(2026, 3, 17, 9, 0)
+    r2 = checker.check_client("c-rem", force=True)
+    assert r2["newExamsCount"] == 2
+    assert len(toasts) == 3
+
+    # Re-checking same day does not duplicate either bucket
+    r3 = checker.check_client("c-rem", force=True)
+    assert r3["newExamsCount"] == 0
+    assert len(toasts) == 3
+    db.close()

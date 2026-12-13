@@ -1,24 +1,31 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   EventItem,
   ExamItem,
   ScheduleBlock,
   ScheduleChangeItem,
+  StudyTask,
+  StudyTaskTargetKind,
 } from "../../shared/types";
 import {
   formatHoursRangeHe,
   getDaysUntilIsoDate,
   getExamClassScope,
 } from "../../shared/scheduleEngine";
+import { getSubjectMarkerVar } from "../lib/themes";
 import {
   CalendarIcon,
+  CheckIcon,
   ClockIcon,
   CloseIcon,
   InfoIcon,
   LayersIcon,
   MapPinIcon,
+  PlusIcon,
+  TrashIcon,
   UserIcon,
 } from "./Icons";
+import { WavyRule } from "./SketchIllustrations";
 
 export type DetailItem =
   | { kind: "block"; item: ScheduleBlock; dayName?: string }
@@ -29,6 +36,16 @@ export type DetailItem =
 interface DetailSheetProps {
   detail: DetailItem | null;
   selectedClassName?: string;
+  tasks?: StudyTask[];
+  onAddTask?: (input: {
+    text: string;
+    targetKind: StudyTaskTargetKind;
+    targetKey: string;
+    targetLabel: string;
+    dueDate?: string;
+  }) => void;
+  onToggleTask?: (id: string) => void;
+  onDeleteTask?: (id: string) => void;
   onClose: () => void;
 }
 
@@ -44,9 +61,16 @@ function countdownText(isoDate: string): { label: string; urgent: boolean } {
 export const DetailSheet: React.FC<DetailSheetProps> = ({
   detail,
   selectedClassName,
+  tasks = [],
+  onAddTask,
+  onToggleTask,
+  onDeleteTask,
   onClose,
 }) => {
+  const [noteInput, setNoteInput] = useState("");
+
   useEffect(() => {
+    setNoteInput("");
     if (!detail) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -56,6 +80,87 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
   }, [detail, onClose]);
 
   if (!detail) return null;
+
+  const renderInlineTasks = (
+    targetKind: StudyTaskTargetKind,
+    targetKey: string,
+    targetLabel: string,
+    dueDate?: string,
+  ) => {
+    if (!onAddTask) return null;
+    const matching = tasks.filter(
+      (t) => t.targetKind === targetKind && t.targetKey === targetKey,
+    );
+    const submit = (e: React.FormEvent) => {
+      e.preventDefault();
+      const cleaned = noteInput.trim();
+      if (!cleaned) return;
+      onAddTask({ text: cleaned, targetKind, targetKey, targetLabel, dueDate });
+      setNoteInput("");
+    };
+    return (
+      <div className="settings-group" style={{ marginTop: 4 }}>
+        <div className="settings-group-title">הערות ומשימות הכנה (מקומי במכשיר)</div>
+        <div className="settings-card" style={{ padding: 13, display: "flex", flexDirection: "column", gap: 10 }}>
+          <form onSubmit={submit} style={{ display: "flex", gap: 8 }}>
+            <input
+              type="text"
+              className="task-input"
+              placeholder={
+                targetKind === "exam"
+                  ? "הוסף חומר ללמוד למבחן זה..."
+                  : "הוסף שיעורי בית או תזכורת..."
+              }
+              value={noteInput}
+              onChange={(e) => setNoteInput(e.target.value)}
+              maxLength={140}
+            />
+            <button
+              type="submit"
+              className="action-btn primary"
+              disabled={!noteInput.trim()}
+              aria-label="הוסף משימה"
+            >
+              <PlusIcon size={15} />
+            </button>
+          </form>
+
+          {matching.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {matching.map((t) => (
+                <div key={t.id} className={`inline-task-item ${t.done ? "done" : ""}`}>
+                  <button
+                    type="button"
+                    className={`task-checkbox ${t.done ? "checked" : ""}`}
+                    onClick={() => onToggleTask?.(t.id)}
+                    aria-label={t.done ? "סמן כלא הושלמה" : "סמן כהושלמה"}
+                  >
+                    {t.done && <CheckIcon size={13} />}
+                  </button>
+                  <span
+                    className="inline-task-text"
+                    onClick={() => onToggleTask?.(t.id)}
+                  >
+                    {t.text}
+                  </span>
+                  {onDeleteTask && (
+                    <button
+                      type="button"
+                      className="pill-ghost"
+                      onClick={() => onDeleteTask(t.id)}
+                      aria-label="מחק משימה"
+                    >
+                      <TrashIcon size={13} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   const renderContent = () => {
     if (detail.kind === "block") {
@@ -68,10 +173,24 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
           : b.originalLesson
             ? [b.originalLesson]
             : [];
+      const heroColor = isCancellation
+        ? "var(--sem-cancel)"
+        : b.changeType === "substitution"
+          ? "var(--sem-sub)"
+          : b.changeType === "exam"
+            ? "var(--sem-exam)"
+            : b.changeType === "event"
+              ? "var(--sem-event)"
+              : getSubjectMarkerVar(b.baseSubject || b.subject);
 
       return (
         <>
-          <div className="detail-hero">
+          <div
+            className={`detail-hero sk-tape ${
+              isCancellation ? "sk-card--striped" : "sk-card--double"
+            }`}
+            style={{ "--subj": heroColor } as React.CSSProperties}
+          >
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               {b.changeType !== "none" && b.changeBadgeHe && (
                 <span className={`status-pill ${b.changeType}`}>{b.changeBadgeHe}</span>
@@ -83,7 +202,10 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
                 <span className="meta-chip">{b.periodCount} שעות רצופות</span>
               )}
             </div>
-            <h3 className="detail-hero-title">
+            <h3
+              className="detail-hero-title"
+              style={isCancellation ? { color: "var(--sem-cancel)" } : undefined}
+            >
               {isCancellation ? "שיעור מבוטל" : b.subject}
             </h3>
             {isCancellation ? (
@@ -200,6 +322,13 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
               פתח קישור לשיעור מרחוק
             </a>
           )}
+
+          {!isCancellation && b.baseSubject && (
+            <>
+              <WavyRule />
+              {renderInlineTasks("subject", b.baseSubject, b.baseSubject)}
+            </>
+          )}
         </>
       );
     }
@@ -209,14 +338,30 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
       const isCancel = c.type === "cancellation";
       return (
         <>
-          <div className="detail-hero">
+          <div
+            className={`detail-hero sk-tape ${
+              isCancel ? "sk-card--striped" : "sk-card--double"
+            }`}
+            style={
+              {
+                "--subj": isCancel ? "var(--sem-cancel)" : "var(--sem-sub)",
+              } as React.CSSProperties
+            }
+          >
             <div>
               <span className={`status-pill ${c.type}`}>
                 {isCancel ? "ביטול שיעור" : "החלפת מורה"}
               </span>
             </div>
-            <h3 className="detail-hero-title">{c.subject || c.teacher}</h3>
-            <div className="settings-row-sub">{c.rawText}</div>
+            <h3
+              className="detail-hero-title"
+              style={isCancel ? { color: "var(--sem-cancel)" } : undefined}
+            >
+              {isCancel ? "שיעור מבוטל" : c.subject || c.teacher}
+            </h3>
+            <div className="settings-row-sub">
+              {isCancel ? "השיעור בוטל במערכת" : c.rawText}
+            </div>
           </div>
 
           <div className="settings-card">
@@ -237,12 +382,14 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
                 {formatHoursRangeHe(c.hour, c.endHour ?? c.hour)}
               </span>
             </div>
-            <div className="detail-kv-row">
-              <span className="detail-kv-label">
-                <UserIcon size={15} /> {isCancel ? "מורה" : "מורה מקורי"}
-              </span>
-              <span className="detail-kv-value">{c.teacher}</span>
-            </div>
+            {!isCancel && (
+              <div className="detail-kv-row">
+                <span className="detail-kv-label">
+                  <UserIcon size={15} /> מורה מקורי
+                </span>
+                <span className="detail-kv-value">{c.teacher}</span>
+              </div>
+            )}
             {c.substituteTeacher && (
               <div className="detail-kv-row">
                 <span className="detail-kv-label">
@@ -251,7 +398,7 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
                 <span className="detail-kv-value">{c.substituteTeacher}</span>
               </div>
             )}
-            {c.room && (
+            {!isCancel && c.room && (
               <div className="detail-kv-row">
                 <span className="detail-kv-label">
                   <MapPinIcon size={15} /> חדר
@@ -268,9 +415,13 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
       const ex = detail.item;
       const cd = countdownText(ex.isoDate);
       const scope = getExamClassScope(ex, selectedClassName);
+      const heroColor = getSubjectMarkerVar(ex.inferredSubject || ex.subject);
       return (
         <>
-          <div className="detail-hero">
+          <div
+            className="detail-hero sk-tape sk-card--double"
+            style={{ "--subj": heroColor } as React.CSSProperties}
+          >
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <span className="status-pill exam">מבחן</span>
               <span
@@ -331,6 +482,15 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
               </span>
             </div>
           </div>
+
+          <WavyRule />
+
+          {renderInlineTasks(
+            "exam",
+            ex.id,
+            `מבחן: ${ex.inferredSubject || ex.subject} (${ex.date})`,
+            ex.date,
+          )}
         </>
       );
     }
@@ -338,7 +498,10 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
     const ev = detail.item;
     return (
       <>
-        <div className="detail-hero">
+        <div
+          className="detail-hero sk-tape sk-card--double"
+          style={{ "--subj": "var(--sem-event)" } as React.CSSProperties}
+        >
           <div>
             <span className="status-pill event">אירוע בית ספרי</span>
           </div>
@@ -389,7 +552,9 @@ export const DetailSheet: React.FC<DetailSheetProps> = ({
       <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sheet-header">
-          <h2 className="sheet-title">פרטים</h2>
+          <h2 className="sheet-title">
+            <span className="sk-highlight">פרטים</span>
+          </h2>
           <button
             type="button"
             className="icon-btn"

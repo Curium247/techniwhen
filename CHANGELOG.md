@@ -9,8 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.0.0] - 2026-12-13
 
-### Added
-- **Android app v3.0.0 (`android-apk/`)** — a new native Android APK (`com.techniwhen.app`, Android 8.0+), replacing the legacy v1.0.0 Kotlin app:
+### Added — Sketchbook Studio Edition (Web PWA + Side-by-Side Android APK `com.techniwhen.studio`)
+- **Sketchbook Studio Android APK (`releases/v3.0.0/techniwhen-v3.0.0-studio.apk`)**: Installable side-by-side (`com.techniwhen.studio`, label `techniwhen Studio`, `versionCode 301`) alongside the classic `techniwhen-v3.0.0.apk` (`com.techniwhen.app`) as a distinct app style, plus Windows build script (`android-apk/build-windows.ps1` + pure-Python 4-byte `android-apk/zipalign.py`).
+- **16 Themes + 3 UI Styles (`SettingsSheet.tsx`, `themes.ts`, `sketchbook.css`)**:
+  - All 6 Sketchbook themes (**מחברת**, **צבעי מים**, **לוח גיר**, **שרטוט**, **לילה צבעוני**, **שחור OLED**) + 4 new creative themes (**שקיעה חמה**, **מאצ'ה בוטני**, **נייר קראפט**, **סייבר סינת'ווייב**) + 6 Classic/Catppuccin themes.
+  - 3 selectable UI style modes: **סקצ'בוק** (hand-drawn ink outlines & marker shadows), **נעים** (soft rounded paper), and **נקי** (clean modern minimal), with live visual preview cards in Settings.
+- **Hand-Drawn SVG Illustrations & Animations (`SketchIllustrations.tsx`, `app.css`)**:
+  - Theme-adaptive SVG illustrations for empty states across all tabs, animated gliding paper airplane on live progress & sync, floating doodle stickers, and task check-off animations (all honoring `prefers-reduced-motion`).
+- **Live "Now & Next Lesson" Card (`LiveNowCard.tsx`, `scheduleEngine.ts`)**: Real-time countdown, progress bar, break timer, end-of-day badge, and tomorrow's first lesson preview (skipping cancelled lessons).
+- **Monthly Exam Calendar + 1-Click `.ics` Export (`ExamCalendar.tsx`, `icsExport.ts`)**: Interactive RTL Sunday–Saturday monthly calendar in Exams plus RFC-5545 `.ics` calendar export (`Asia/Jerusalem` timezone + reminders) for both Exams and weekly Schedule.
+- **Personal Homework & Exam Checklists (`TasksView.tsx`, `DetailSheet.tsx`)**: Dedicated `משימות` tab plus inline checklists inside lesson and exam detail sheets (stored strictly locally on device and wiped by "מחק את כל הנתונים שלי").
+- **Desktop Sidebar, Spotlight Quick Search & Notification Center (`App.tsx`, `QuickSearchModal.tsx`, `NotificationCenterSheet.tsx`)**: Responsive desktop sidebar (`>= 900px`) + mobile 5-tab floating nav, `Ctrl+K` instant search across lessons/teachers/rooms/exams/changes/events/tasks, in-app notification history drawer, and customizable multi-day exam reminder intervals (`[7, 3, 1, 0]` synced to browser, Android background job, and Python daemon).
+
+### Added — Classic Sketchbook Android APK (`com.techniwhen.app`)
+- **Android app v3.0.0 (`android-apk/`)** — native Android APK (`com.techniwhen.app`, Android 8.0+), replacing the legacy v1.0.0 Kotlin app:
   - Runs the **same schedule engine, parser, filters and notification rules** as the web app (the web bundle is built in `--mode android` and served from APK assets in a WebView).
   - Fetches `techni.shahaf.site` directly on the device (no server needed) and parses it locally, with the same offline fallbacks (saved copy → built-in seed data).
   - **True background running**: a JobScheduler job runs the shared logic in a headless WebView every 30 min between `06:00–17:00` plus once at `22:00`, retries after 10 minutes when offline during the day, and re-arms after reboot or app update.

@@ -1,0 +1,7 @@
+<!-- Chalkboard green with faint diagonal chalk dust (tileable 64px) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#21352c"/>
+  <g stroke="rgba(255,255,255,0.045)" stroke-width="2">
+    <path d="M-16 16 L16 -16 M-16 48 L48 -16 M-16 80 L80 -16 M16 80 L80 16 M48 80 L80 48"/>
+  </g>
+</svg>

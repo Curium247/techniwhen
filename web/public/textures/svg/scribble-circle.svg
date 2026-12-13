@@ -1,0 +1,4 @@
+<!-- Hand-drawn circle to mark something important -->
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="70" viewBox="0 0 120 70">
+  <path d="M68 6 C 30 3, 6 16, 8 36 C 10 58, 50 66, 84 60 C 112 55, 118 36, 108 22 C 98 9, 70 4, 46 9" fill="none" stroke="#e63946" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

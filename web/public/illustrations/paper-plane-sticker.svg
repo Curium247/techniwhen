@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" width="120" height="80" fill="none">
+  <!-- Hand-drawn aviation paper plane sticker with dashed trail (transparent bg, crisp on light & dark) -->
+  <path d="M10 62 Q 28 66, 39 54 T 62 46" stroke="#4dabf7" stroke-width="2.4" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <g transform="translate(56 12) rotate(-8)">
+    <path d="M4 28 L52 8 L38 44 L27 32 Z" fill="#4dabf7" stroke="#23264a" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M27 32 L52 8" stroke="#23264a" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M27 32 L25 43 L34 36" fill="#ffd43b" stroke="#23264a" stroke-width="2.2" stroke-linejoin="round"/>
+  </g>
+  <path d="M24 22 L26.5 28 L33 28.5 L28 32.5 L29.5 39 L24 35.5 L18.5 39 L20 32.5 L15 28.5 L21.5 28 Z" fill="#ffd43b" stroke="#23264a" stroke-width="2" stroke-linejoin="round"/>
+</svg>

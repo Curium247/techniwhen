@@ -669,9 +669,22 @@ class ScheduleChecker:
                     if has_seeded:
                         new_changes.append(ch)
 
-            # Diff upcoming exams (0..7 days away)
+            # Diff upcoming exams using configured examReminderDays (default [7] for backward compat, or user thresholds like [7, 3, 1])
             notified_exam_list: list[str] = list(state.get("notified_exam_ids") or [])
             notified_exam_set = set(notified_exam_list)
+            raw_days = settings.get("examReminderDays")
+            if isinstance(raw_days, list) and len(raw_days) > 0:
+                thresholds = sorted(
+                    {
+                        int(d)
+                        for d in raw_days
+                        if isinstance(d, (int, float)) and 0 <= int(d) <= 14
+                    }
+                )
+            else:
+                thresholds = [7]
+            if not thresholds:
+                thresholds = [7]
             new_exams: list[tuple[dict[str, Any], int]] = []
 
             for ex in filtered_exams:
@@ -680,9 +693,15 @@ class ScheduleChecker:
                 if not ex_id or not iso_date:
                     continue
                 days = get_days_until_iso_date(iso_date, now)
-                if 0 <= days <= 7 and ex_id not in notified_exam_set:
-                    notified_exam_set.add(ex_id)
-                    notified_exam_list.append(ex_id)
+                if days < 0:
+                    continue
+                bucket = next((t for t in thresholds if days <= t), None)
+                if bucket is None:
+                    continue
+                dedupe_key = ex_id if thresholds == [7] else f"{ex_id}_d{bucket}"
+                if dedupe_key not in notified_exam_set and ex_id not in notified_exam_set:
+                    notified_exam_set.add(dedupe_key)
+                    notified_exam_list.append(dedupe_key)
                     new_exams.append((ex, days))
 
             last_updated = str(bundle.get("lastUpdated") or "")

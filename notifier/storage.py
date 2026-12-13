@@ -60,7 +60,21 @@ def normalize_settings(raw: Optional[dict[str, Any]]) -> dict[str, Any]:
     except (TypeError, ValueError):
         cls_id = int(DEFAULT_SETTINGS["selectedClsId"])
 
-    return {
+    raw_reminder_days = src.get("examReminderDays")
+    reminder_days: Optional[list[int]] = None
+    if isinstance(raw_reminder_days, list):
+        cleaned = sorted(
+            {
+                int(d)
+                for d in raw_reminder_days
+                if isinstance(d, (int, float)) and not isinstance(d, bool) and 0 <= int(d) <= 14
+            },
+            reverse=True,
+        )
+        if cleaned:
+            reminder_days = cleaned
+
+    normalized: dict[str, Any] = {
         "selectedClsId": cls_id,
         "notifyChanges": bool(src.get("notifyChanges", True)),
         "notifyExamsWeek": bool(src.get("notifyExamsWeek", True)),
@@ -72,6 +86,9 @@ def normalize_settings(raw: Optional[dict[str, Any]]) -> dict[str, Any]:
             "hiddenSubjects": hidden_subjects,
         },
     }
+    if reminder_days is not None:
+        normalized["examReminderDays"] = reminder_days
+    return normalized
 
 
 def _default_db_path() -> Path:

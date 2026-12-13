@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <defs>
+    <filter id="r" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3"/>
+      <feDisplacementMap in="SourceGraphic" scale="1.6"/>
+    </filter>
+  </defs>
+  <g filter="url(#r)" stroke="#23264a" stroke-linecap="round" stroke-linejoin="round">
+    <!-- shadow -->
+    <path d="M33 33 L78 31.5 L79.5 79 L34.5 80.5 Z" fill="#23264a" stroke="none" transform="translate(3 3)"/>
+    <!-- sticky note calendar -->
+    <path d="M33 33 L78 31.5 L79.5 79 L34.5 80.5 Z" fill="#ffd43b" stroke-width="2.6"/>
+    <path d="M33.3 42 L78.3 40.6" fill="none" stroke-width="2"/>
+    <path d="M33.6 42.2 L78.2 40.8 L78 32 L33 33.4 Z" fill="#ff6b6b" stroke-width="2.2"/>
+    <!-- rings -->
+    <path d="M44 29 v8" stroke-width="3"/><path d="M67 28.5 v8" stroke-width="3"/>
+    <!-- bell doodle -->
+    <path d="M56 47.5 c-6 0 -8.5 4.5 -8.5 9.5 v5 l-3 3.5 h23 l-3 -3.5 v-5 c0 -5 -2.5 -9.5 -8.5 -9.5 z" fill="#ffffff" stroke-width="2.3"/>
+    <path d="M53 68.5 q3 3.6 6 0" fill="none" stroke-width="2.3"/>
+    <path d="M45 50 q-2.5 3 -2.5 6.5" fill="none" stroke-width="1.8"/>
+    <path d="M67 50 q2.5 3 2.5 6.5" fill="none" stroke-width="1.8"/>
+    <!-- scribbled lines -->
+    <path d="M40 74 q6 -1.6 12 0 t12 0" fill="none" stroke="#3d5af1" stroke-width="2"/>
+    <!-- paper plane -->
+    <path d="M62 75 L84 64 L77 84 L72.5 78 Z" fill="#4dabf7" stroke-width="2.2"/>
+    <path d="M72.5 78 L84 64" fill="none" stroke-width="1.8"/>
+    <path d="M60 80 q-4 3 -9 2.5" fill="none" stroke-dasharray="2 3" stroke-width="1.6"/>
+  </g>
+</svg>

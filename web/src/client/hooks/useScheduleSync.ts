@@ -69,7 +69,6 @@ const NATIVE_BG_STATUS: BackgroundSyncStatus = {
   lastRecord: null,
 };
 
-/** Android: build the bundle on-device; with no cached copy, fall back to the seed bundle. */
 async function loadNativeBundle(clsId: number, hasCache: boolean): Promise<ScheduleBundle> {
   try {
     return await nativeBuildBundle(clsId);
@@ -167,7 +166,6 @@ export function useScheduleSync(
       return;
     }
     if (isNativeApp()) {
-      // Android: (re)schedule the native background job with the same sync windows
       nativeScheduleBackground(
         settings.backgroundSyncEnabled,
         getNextSyncInfo(new Date()).msUntilNextSync
@@ -449,7 +447,6 @@ export function useScheduleSync(
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") return;
       if (isNativeApp()) {
-        // Pick up a fresher bundle written by the Android background job
         const clsId = settingsRef.current.selectedClsId;
         const stored = loadCachedBundle(clsId);
         const current = bundleRef.current;

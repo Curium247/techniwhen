@@ -1,12 +1,20 @@
 import {
-  AppThemeId,
   ClassesApiResponse,
   DEFAULT_SUBJECT_FILTERS,
   DEFAULT_USER_SETTINGS,
+  NotificationHistoryItem,
   ScheduleBundle,
   SchoolClass,
+  StudyTask,
   UserSettings,
 } from "../../shared/types";
+import {
+  THEME_META_COLORS,
+  applyThemeToDocument,
+  applyUiStyleToDocument,
+  normalizeThemeId,
+  normalizeUiStyle,
+} from "./themes";
 import { isNativeApp, nativeKv } from "./native";
 
 /**
@@ -18,7 +26,6 @@ const store = {
     if (isNativeApp()) {
       const v = nativeKv.get(key);
       if (v !== null) return v;
-      // One-time migration from WebView localStorage
       try {
         const legacy = localStorage.getItem(key);
         if (legacy !== null) nativeKv.set(key, legacy);
@@ -43,15 +50,16 @@ const CLASSES_KEY = "techniwhen_classes_v2";
 const BUNDLE_PREFIX = "techniwhen_bundle_v2_";
 const SEEN_CHANGES_KEY = "techniwhen_seen_changes_v2";
 const NOTIFIED_EXAMS_KEY = "techniwhen_notified_exams_v2";
+const STUDY_TASKS_KEY = "techniwhen_tasks_v3";
+const NOTIF_HISTORY_KEY = "techniwhen_notif_history_v3";
 
-export const THEME_META_COLORS: Record<AppThemeId, string> = {
-  white: "#fdf6e3",
-  latte: "#fff0e8",
-  frappe: "#21352c",
-  macchiato: "#133a63",
-  mocha: "#1b1630",
-  black: "#000000",
+export const DEFAULT_SETTINGS: UserSettings = {
+  ...DEFAULT_USER_SETTINGS,
+  theme: "notebook",
+  uiStyle: "sketchbook",
 };
+
+export { THEME_META_COLORS, applyThemeToDocument, applyUiStyleToDocument };
 
 export const FALLBACK_GRADES_9_TO_12: SchoolClass[] = [
   { cls: 1, grade: "ט", classNumber: 1, rawLabel: "ט' - 1", displayName: "ט' - 1" },
@@ -98,12 +106,20 @@ export const FALLBACK_CLASSES_RESPONSE: ClassesApiResponse = {
 export function loadSettings(): UserSettings {
   try {
     const raw = store.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_USER_SETTINGS;
+    if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<UserSettings>;
     return {
-      ...DEFAULT_USER_SETTINGS,
+      ...DEFAULT_SETTINGS,
       ...parsed,
+      theme: normalizeThemeId(parsed.theme),
+      uiStyle: normalizeUiStyle(parsed.uiStyle),
       largeText: Boolean(parsed.largeText),
+      examReminderDays:
+        Array.isArray(parsed.examReminderDays) && parsed.examReminderDays.length > 0
+          ? parsed.examReminderDays
+              .map((d) => Number(d))
+              .filter((d) => Number.isFinite(d) && d >= 0 && d <= 14)
+          : DEFAULT_SETTINGS.examReminderDays,
       // Always enforce compressed schedule even if legacy saved settings had combineConsecutive: false
       combineConsecutive: true,
       subjectFilters: {
@@ -119,13 +135,18 @@ export function loadSettings(): UserSettings {
       },
     };
   } catch {
-    return DEFAULT_USER_SETTINGS;
+    return DEFAULT_SETTINGS;
   }
 }
 
 export function saveSettings(settings: UserSettings): void {
   try {
-    const raw = JSON.stringify({ ...settings, combineConsecutive: true });
+    const raw = JSON.stringify({
+      ...settings,
+      theme: normalizeThemeId(settings.theme),
+      uiStyle: normalizeUiStyle(settings.uiStyle),
+      combineConsecutive: true,
+    });
     store.setItem(SETTINGS_KEY, raw);
     if (isNativeApp()) {
       // Mirror for the pre-render theme script in index.html
@@ -137,22 +158,6 @@ export function saveSettings(settings: UserSettings): void {
     }
   } catch {
     // Ignore storage quota errors
-  }
-}
-
-export function applyThemeToDocument(theme: AppThemeId): void {
-  document.documentElement.setAttribute("data-theme", theme);
-  const meta = document.getElementById("meta-theme-color");
-  if (meta) {
-    meta.setAttribute("content", THEME_META_COLORS[theme] ?? THEME_META_COLORS.mocha);
-  }
-  // Android: tint the status & navigation bars to match the paper color
-  try {
-    const color = THEME_META_COLORS[theme] ?? THEME_META_COLORS.white;
-    const dark = theme !== "white" && theme !== "latte";
-    window.TechniNative?.setThemeColor?.(color, dark);
-  } catch {
-    // ignore
   }
 }
 
@@ -313,4 +318,59 @@ export function loadNotifiedExamIds(): Set<string> {
 
 export function saveNotifiedExamIds(set: Set<string>): void {
   saveIdSet(NOTIFIED_EXAMS_KEY, set);
+}
+
+export function loadStudyTasks(): StudyTask[] {
+  try {
+    const raw = store.getItem(STUDY_TASKS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as StudyTask[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveStudyTasks(tasks: StudyTask[]): void {
+  try {
+    store.setItem(STUDY_TASKS_KEY, JSON.stringify(tasks.slice(0, 200)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadNotificationHistory(): NotificationHistoryItem[] {
+  try {
+    const raw = store.getItem(NOTIF_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as NotificationHistoryItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveNotificationHistory(items: NotificationHistoryItem[]): void {
+  try {
+    store.setItem(NOTIF_HISTORY_KEY, JSON.stringify(items.slice(0, 50)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function appendNotificationHistory(
+  entry: Omit<NotificationHistoryItem, "id" | "timestamp" | "read">
+): NotificationHistoryItem[] {
+  const existing = loadNotificationHistory();
+  const next: NotificationHistoryItem[] = [
+    {
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      timestamp: new Date().toISOString(),
+      read: false,
+      ...entry,
+    },
+    ...existing,
+  ].slice(0, 50);
+  saveNotificationHistory(next);
+  return next;
 }

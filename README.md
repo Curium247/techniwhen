@@ -15,8 +15,9 @@
 
 | אפליקציה / App | גרסה / Version | קישור / Link |
 |---|---|---|
-| 🌐 **Web app (PWA)** — Chrome, Edge, Firefox, Safari | **v3.0.0** | Cloudflare Workers · installable from the browser |
-| 🤖 **Android app (APK)** — Android 8.0+ | **v3.0.0** | [**techniwhen-v3.0.0.apk**](https://github.com/Curium247/techniwhen/raw/main/releases/v3.0.0/techniwhen-v3.0.0.apk) · [release notes](releases/v3.0.0/RELEASE_NOTES.md) |
+| 🌐 **Web app (PWA)** — Chrome, Edge, Firefox, Safari | **v3.0.0 Studio** | Cloudflare Workers · installable from the browser |
+| 🎨 **Android APK — Sketchbook Studio Style** (`com.techniwhen.studio`, Android 8.0+) | **v3.0.0-studio** | [**techniwhen-v3.0.0-studio.apk**](https://github.com/Curium247/techniwhen/raw/main/releases/v3.0.0/techniwhen-v3.0.0-studio.apk) · 16 themes, 3 UI styles, Live Now, Calendar + `.ics`, Tasks & Quick Search |
+| 🤖 **Android APK — Classic Sketchbook Style** (`com.techniwhen.app`, Android 8.0+) | **v3.0.0** | [**techniwhen-v3.0.0.apk**](https://github.com/Curium247/techniwhen/raw/main/releases/v3.0.0/techniwhen-v3.0.0.apk) · [release notes](releases/v3.0.0/RELEASE_NOTES.md) |
 
 <img src="docs/screenshots/v3-ui-preview.png" alt="techniwhen v3 — hand-drawn UI (notebook, changes, chalkboard and neon-night themes)" width="100%" />
 
@@ -32,8 +33,9 @@
 **techniwhen** היא אפליקציית רשת מתקדמת (**PWA**) המותאמת לנייד ולדסקטופ, המציגה בצורה נקייה, מהירה ונוחה את מערכת השעות, ביטולי השיעורים, החלפות המורים, האירועים ולוח המבחנים מפורטל בית הספר (`techni.shahaf.site`).
 
 ### מה חדש ב-v3.0.0
-- **אפליקציית אנדרואיד חדשה (APK)** שמריצה בדיוק את אותם חוקים כמו אפליקציית הרשת, כולל **ריצה ברקע** גם כשהאפליקציה סגורה (כל 30 דקות בין `06:00–17:00` ובשעה `22:00`) והתראות אנדרואיד על ביטולים, החלפות ומבחנים קרובים.
-- **עיצוב חדש בסגנון "מצויר ביד"**: גופני כתב יד בעברית, קווי דיו, מדבקות וצבע מרקר לכל מקצוע, ו-6 ערכות נושא צבעוניות (מחברת, צבעי מים, לוח גיר, שרטוט, לילה צבעוני, שחור OLED).
+- **שני סגנונות לאפליקציית האנדרואיד (APK)** הניתנים להתקנה זה לצד זה, שניהם רצים על אותו מנוע מערכת וכוללים **ריצה ברקע** (`06:00–17:00` כל 30 דקות + `22:00`) והתראות אנדרואיד:
+  - **Sketchbook Studio (`techniwhen-v3.0.0-studio.apk` / Web PWA)**: **16 ערכות נושא** (6 Sketchbook + 4 ערכות יצירתיות חדשות: שקיעה, מאצ'ה, נייר קראפט, סייבר + 6 קלאסי/Catppuccin), **3 סגנונות ממשק** (`סקצ'בוק`, `נעים`, `נקי`), איורי SVG מצוירים ביד ואנימציות, כרטיס **"עכשיו והשיעור הבא"** עם ספירה לאחור, **לוח מבחנים חודשי + ייצוא `.ics`** ליומן Google/Apple, **משימות שיעורי בית ורשימות הכנה למבחנים** (מקומי במכשיר), **חיפוש מהיר (`Ctrl+K`)**, **מרכז התראות**, ותזכורות מבחנים מותאמות אישית (`7 / 3 / 1 / 0` ימים לפני).
+  - **Classic Sketchbook (`techniwhen-v3.0.0.apk`)**: המהדורה הקלאסית והקלילה עם 6 ערכות Sketchbook.
 
 ### יכולות עיקריות
 - **ממשק RTL צבעוני בסגנון מצויר ביד** עם 6 ערכות נושא בהירות וכהות.
@@ -54,8 +56,9 @@
 Available as a **web app (PWA)** and as a native **Android app (APK)**. Both are **v3.0.0** and share one schedule engine, so they follow exactly the same rules.
 
 ### New in v3.0.0
-- **Android app (`android-apk/`)**: native APK that parses the school site on the device and keeps running in the **background** (JobScheduler, every 30 min `06:00–17:00` + `22:00`), with Android notifications for cancellations, substitutions and upcoming exams.
-- **Hand-drawn "Sketchbook" redesign**: bundled Hebrew handwriting fonts, ink outlines, wobbly corners, washi tape, a marker color per subject, and 6 colorful themes (Notebook, Watercolor, Chalkboard, Blueprint, Neon Night, OLED).
+- **Two side-by-side Android APK styles (`android-apk/`)** — both parse the school site on-device with native **JobScheduler background sync** (every 30 min `06:00–17:00` + `22:00`) and Android notifications:
+  - **Sketchbook Studio Edition (`techniwhen-v3.0.0-studio.apk`, `com.techniwhen.studio`, also live on Web PWA)**: **16 themes** (6 Sketchbook + 4 new creative themes *Sunset*, *Matcha*, *Kraft Paper*, *Cyber Synthwave* + 6 Classic/Catppuccin), **3 UI styles** (*Sketchbook*, *Cozy*, *Minimal*), custom hand-drawn SVG illustrations & reduced-motion-safe animations, **Live "Now & Next Lesson"** countdown card, **Monthly Exam Calendar + 1-click `.ics` export**, **Personal Homework & Exam Checklists** (local-only), **Spotlight Quick Search (`Ctrl+K`)**, **Notification Center**, and customizable multi-day exam reminders (`7 / 3 / 1 / 0` days before).
+  - **Classic Sketchbook Edition (`techniwhen-v3.0.0.apk`, `com.techniwhen.app`)**: Lightweight hand-drawn edition with the 6 core Sketchbook themes.
 
 ### Features
 - **Colorful hand-drawn RTL interface** with 6 light and dark themes.

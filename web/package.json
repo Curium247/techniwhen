@@ -14,15 +14,13 @@
     "dev:worker": "wrangler dev",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "build:android": "tsc --noEmit && vite build --mode android",
     "preview": "vite preview",
     "test": "vitest run",
     "deploy": "npm run build && wrangler deploy",
-    "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
-    "build:android": "tsc --noEmit && vite build --mode android"
+    "deploy:dry-run": "npm run build && wrangler deploy --dry-run"
   },
   "dependencies": {
-    "@fontsource-variable/playpen-sans-hebrew": "^5.3.1",
-    "@fontsource/gveret-levin": "^5.3.1",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

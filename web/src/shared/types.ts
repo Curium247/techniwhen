@@ -1,10 +1,25 @@
-export type AppThemeId =
-  | 'black'
-  | 'white'
-  | 'latte'
-  | 'frappe'
-  | 'macchiato'
-  | 'mocha';
+export type ThemeId =
+  | 'notebook'
+  | 'watercolor'
+  | 'chalkboard'
+  | 'blueprint'
+  | 'neon'
+  | 'oled'
+  | 'sunset'
+  | 'matcha'
+  | 'kraft'
+  | 'cyber'
+  | 'light'
+  | 'dark'
+  | 'catppuccin-latte'
+  | 'catppuccin-frappe'
+  | 'catppuccin-macchiato'
+  | 'catppuccin-mocha';
+
+/** Backwards-compatible alias for ThemeId */
+export type AppThemeId = ThemeId;
+
+export type UiStyle = 'sketchbook' | 'cozy' | 'minimal';
 
 export type ChangeType =
   | 'none'
@@ -246,15 +261,59 @@ export interface DetectedSubjectsSummary {
 
 export interface UserSettings {
   selectedClsId: number;
-  theme: AppThemeId;
+  theme: ThemeId;
+  uiStyle: UiStyle;
   largeText: boolean;
   combineConsecutive: boolean;
   showZeroHour: boolean;
   showCollegeClasses: boolean;
   notifyChanges: boolean;
   notifyExamsWeek: boolean;
+  /** Days before an exam to trigger reminders (e.g. [7, 3, 1, 0]). */
+  examReminderDays: number[];
   backgroundSyncEnabled: boolean;
   subjectFilters: SubjectFilterConfig;
+}
+
+export type StudyTaskTargetKind = 'exam' | 'subject' | 'general';
+
+export interface StudyTask {
+  id: string;
+  text: string;
+  done: boolean;
+  createdAt: string;
+  targetKind: StudyTaskTargetKind;
+  targetKey: string;
+  targetLabel: string;
+  dueDate?: string;
+}
+
+export interface NotificationHistoryItem {
+  id: string;
+  timestamp: string;
+  kind: 'change' | 'exam' | 'test' | 'info';
+  title: string;
+  body: string;
+  read: boolean;
+}
+
+export type LiveLessonStatus =
+  | 'in_lesson'
+  | 'break'
+  | 'before_day'
+  | 'after_day'
+  | 'day_off';
+
+export interface LiveLessonState {
+  status: LiveLessonStatus;
+  currentBlock: ScheduleBlock | null;
+  nextBlock: ScheduleBlock | null;
+  progressPercent: number;
+  minutesRemaining: number;
+  minutesUntilNext: number;
+  dayStartTime: string | null;
+  dayEndTime: string | null;
+  remainingLessonsCount: number;
 }
 
 export interface BackgroundSyncRecord {
@@ -370,13 +429,15 @@ export const DEFAULT_SUBJECT_FILTERS: SubjectFilterConfig = {
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   selectedClsId: 24,
-  theme: 'white',
+  theme: 'notebook',
+  uiStyle: 'sketchbook',
   largeText: false,
   combineConsecutive: true,
   showZeroHour: false,
   showCollegeClasses: false,
   notifyChanges: true,
   notifyExamsWeek: true,
+  examReminderDays: [7, 3, 1],
   backgroundSyncEnabled: true,
   subjectFilters: DEFAULT_SUBJECT_FILTERS,
 };

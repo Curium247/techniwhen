@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'techniwhen-v3.0.0';
+const CACHE_VERSION = 'techniwhen-v3.0.1-sketchbook';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const API_CACHE = `${CACHE_VERSION}-api`;
 
@@ -19,6 +19,10 @@ const PRECACHE_URLS = [
   '/icons/icon-maskable-512.png',
   '/icons/apple-touch-icon.png',
   '/icons/favicon.png',
+  '/fonts/playpen-sans-hebrew-hebrew-wght-normal.woff2',
+  '/fonts/playpen-sans-hebrew-latin-wght-normal.woff2',
+  '/fonts/gveret-levin-hebrew-400-normal.woff2',
+  '/fonts/gveret-levin-latin-400-normal.woff2',
 ];
 
 const LASHON_OLIM_RE =

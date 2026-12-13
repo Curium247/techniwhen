@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" fill="none">
+  <!-- Combined sketchbook sticky-note app badge (transparent bg) -->
+  <g stroke="#23264a" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 26 L80 24.5 L82 81 L27 82.5 Z" fill="#23264a" stroke="none" transform="translate(4 4)"/>
+    <path d="M25 26 L80 24.5 L82 81 L27 82.5 Z" fill="#ffd43b" stroke-width="2.8"/>
+    <path d="M25.5 37 L80.5 35.5 L80 24.8 L25 26.2 Z" fill="#ff6b6b" stroke-width="2.5"/>
+    <path d="M38 20 v10" stroke-width="3.2"/>
+    <path d="M67 19.2 v10" stroke-width="3.2"/>
+    <path d="M53.5 44 c-6.5 0 -9.5 5 -9.5 10.5 v5.5 l-3.5 4 h26 l-3.5 -4 v-5.5 c0 -5.5 -3 -10.5 -9.5 -10.5 z" fill="#fffdf5" stroke-width="2.5"/>
+    <path d="M50 68 q3.5 4 7 0" stroke-width="2.5"/>
+    <path d="M60 76 L88 63 L79 87 L73.5 80 Z" fill="#4dabf7" stroke-width="2.4"/>
+    <path d="M73.5 80 L88 63" stroke-width="2"/>
+  </g>
+</svg>

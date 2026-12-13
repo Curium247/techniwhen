@@ -9,11 +9,14 @@ app/build/
 .kotlin/
 local.properties
 *.apk
+!releases/**/*.apk
 *.ap_
 *.aab
 *.dex
 *.keystore
 *.jks
+web/dist-android/
+android-apk/build/
 
 # Local toolchain & release artifacts
 tools/
@@ -48,8 +51,3 @@ desktop.ini
 *.swp
 *.swo
 *~
-
-# Android APK build (no Gradle)
-web/dist-android/
-android-apk/build/
-*.keystore

@@ -8,17 +8,17 @@ import {
   ShieldIcon,
   UserIcon,
 } from "./Icons";
+import { DoodleSticker } from "./SketchIllustrations";
 
 const APP_CREATOR = import.meta.env.VITE_APP_CREATOR || "Curium";
 
 const OPEN_SOURCE_STACK = [
   "React",
   "Vite",
-  "Lucide Icons",
   "Playpen Sans Hebrew",
   "Gveret Levin",
+  "Catppuccin",
   "Cloudflare Workers",
-  "Android WebView",
 ];
 
 interface AboutViewProps {
@@ -45,19 +45,22 @@ export const AboutView: React.FC<AboutViewProps> = ({
   return (
     <div className="about-view">
       {/* App Identity Hero Card */}
-      <div className="about-hero-card">
+      <div className="about-hero-card sk-tape sk-card--double">
+        <span className="live-now-sticker sk-float" aria-hidden="true">
+          <DoodleSticker kind="star" size={24} />
+        </span>
         <img
           src="/icons/icon-192.png"
           alt="סמל אפליקציית techniwhen"
           className="about-app-icon"
-          width={72}
-          height={72}
+          width={74}
+          height={74}
         />
         <div className="about-app-heading" dir="ltr">
-          <h3 className="about-app-name">techniwhen</h3>
-          <span className="about-version-pill tabular-nums">
-            {window.TechniNative ? `Android v${window.TechniNative.appVersion()}` : "v3.0"}
-          </span>
+          <h3 className="about-app-name">
+            <span className="sk-highlight">techniwhen</span>
+          </h3>
+          <span className="about-version-pill tabular-nums">v3.0 Sketchbook</span>
         </div>
         <p className="about-app-tagline">
           מערכת שעות, שינויים ולוח מבחנים לטכני חיל האוויר חיפה

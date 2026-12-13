@@ -1,0 +1,5 @@
+<!-- Neon night: dark violet with subtle dots (22px tile) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+  <rect width="22" height="22" fill="#1b1630"/>
+  <circle cx="1" cy="1" r="1.4" fill="rgba(255,255,255,0.05)"/>
+</svg>

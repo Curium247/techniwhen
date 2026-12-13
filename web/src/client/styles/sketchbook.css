@@ -1,0 +1,1476 @@
+/* ==========================================================================
+   techniwhen v3.0.0 — Sketchbook Design System & 16-Theme Engine
+   Hand-drawn, colorful, RTL-friendly, with 3 UI Styles (sketchbook | cozy | minimal).
+
+   Themes (16):
+     Sketchbook (6): notebook (default) · watercolor · chalkboard · blueprint · neon · oled
+     Creative   (4): sunset · matcha · kraft · cyber
+     Classic    (6): catppuccin-latte · catppuccin-frappe · catppuccin-macchiato ·
+                     catppuccin-mocha · light · dark
+
+   UI Styles (data-ui-style on <html>):
+     sketchbook (default) · cozy · minimal
+
+   Marker colors per theme: var(--mk-0) … var(--mk-9)
+   Semantic colors: --sem-cancel / --sem-sub / --sem-exam / --sem-event / --sem-remote
+   ========================================================================== */
+
+/* ---------- Self-hosted Fonts (SIL Open Font License, see /fonts/) ---------- */
+@font-face {
+  font-family: "Playpen Sans Hebrew";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("/fonts/playpen-sans-hebrew-hebrew-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "Playpen Sans Hebrew";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("/fonts/playpen-sans-hebrew-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Gveret Levin";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/gveret-levin-hebrew-400-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "Gveret Levin";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/gveret-levin-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- Core Structural & Typography Tokens (Default: Sketchbook) ---------- */
+:root {
+  --font-sans: "Playpen Sans Hebrew", "Heebo", system-ui, sans-serif;
+  --font-display: "Gveret Levin", "Playpen Sans Hebrew", "Rubik", system-ui, sans-serif;
+
+  /* Hand-drawn, slightly irregular corner radii */
+  --radius-xs: 7px 5px 8px 4px / 5px 8px 4px 7px;
+  --radius-sm: 12px 6px 11px 5px / 6px 12px 5px 11px;
+  --radius-md: 18px 7px 16px 6px / 7px 16px 6px 18px;
+  --radius-lg: 22px 9px 20px 8px / 9px 20px 8px 22px;
+  --radius-xl: 26px 12px 24px 10px / 12px 24px 10px 26px;
+  --radius-pill: 9999px;
+  --wobble-a: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --wobble-b: 15px 255px 15px 225px / 225px 15px 255px 15px;
+
+  --stroke: 2px;
+  --stroke-subtle: 1.5px;
+  --card-tilt-odd: -0.35deg;
+  --card-tilt-even: 0.3deg;
+  --chip-tilt: -2deg;
+  --tape-opacity: 1;
+  --double-stroke-opacity: 1;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ==========================================================================
+   PART 1 — SKETCHBOOK KIT THEMES (6 verbatim)
+   ========================================================================== */
+
+/* 1. notebook — מחברת (Default) */
+:root, :root[data-theme="notebook"], [data-theme="notebook"] {
+  color-scheme: light;
+  --bg-canvas: #fdf6e3;
+  --bg-surface: #fffdf5;
+  --bg-surface-hover: #fff8e6;
+  --bg-elevated: #fffdf5;
+  --bg-segment: rgba(35, 38, 74, 0.07);
+  --bg-segment-active: #fffdf5;
+  --bg-glass: rgba(253, 246, 227, 0.92);
+  --bg-sheet: #fdf6e3;
+  --bg-backdrop: rgba(20, 15, 30, 0.45);
+  --border-hairline: rgba(35, 38, 74, 0.16);
+  --border-strong: rgba(35, 38, 74, 0.55);
+  --text-primary: #23264a;
+  --text-secondary: #4f5378;
+  --text-tertiary: #8a8ca6;
+  --text-on-accent: #ffffff;
+  --accent: #3d5af1;
+  --accent-soft: rgba(61, 90, 241, 0.16);
+  --accent-border: rgba(61, 90, 241, 0.5);
+  --sem-cancel: #e63946;
+  --sem-cancel-soft: rgba(230, 57, 70, 0.13);
+  --sem-cancel-border: rgba(230, 57, 70, 0.55);
+  --sem-sub: #1f9e89;
+  --sem-sub-soft: rgba(31, 158, 137, 0.13);
+  --sem-sub-border: rgba(31, 158, 137, 0.55);
+  --sem-exam: #e08e00;
+  --sem-exam-soft: rgba(224, 142, 0, 0.13);
+  --sem-exam-border: rgba(224, 142, 0, 0.55);
+  --sem-event: #8e44ec;
+  --sem-event-soft: rgba(142, 68, 236, 0.13);
+  --sem-event-border: rgba(142, 68, 236, 0.55);
+  --sem-remote: #f3722c;
+  --sem-remote-soft: rgba(243, 114, 44, 0.13);
+  --sem-remote-border: rgba(243, 114, 44, 0.55);
+  --ink: #23264a;
+  --ink-soft: rgba(35, 38, 74, 0.35);
+  --rule-line: #c9dcf2;
+  --margin-line: #f2a1a1;
+  --mk-0: #ff6b6b;
+  --mk-1: #ffa94d;
+  --mk-2: #ffd43b;
+  --mk-3: #69db7c;
+  --mk-4: #38d9a9;
+  --mk-5: #4dabf7;
+  --mk-6: #748ffc;
+  --mk-7: #da77f2;
+  --mk-8: #f783ac;
+  --mk-9: #a9e34b;
+  --marker-mix: 22%;
+  --shadow-card: 3px 3px 0 rgba(35, 38, 74, 0.85);
+  --shadow-sheet: 0 -6px 0 rgba(35, 38, 74, 0.9);
+  --shadow-pill: 2px 2px 0 rgba(35, 38, 74, 0.8);
+  --paper: linear-gradient(90deg, transparent 0, transparent calc(100% - 34px), var(--margin-line) calc(100% - 34px), var(--margin-line) calc(100% - 32px), transparent calc(100% - 32px)), repeating-linear-gradient(180deg, transparent 0, transparent 29px, var(--rule-line) 29px, var(--rule-line) 30px);
+}
+
+/* 2. watercolor — צבעי מים */
+:root[data-theme="watercolor"], [data-theme="watercolor"] {
+  color-scheme: light;
+  --bg-canvas: #fff0e8;
+  --bg-surface: #fffaf6;
+  --bg-surface-hover: #fff3ec;
+  --bg-elevated: #fffaf6;
+  --bg-segment: rgba(67, 50, 79, 0.07);
+  --bg-segment-active: #fffaf6;
+  --bg-glass: rgba(255, 240, 232, 0.92);
+  --bg-sheet: #fff0e8;
+  --bg-backdrop: rgba(20, 15, 30, 0.45);
+  --border-hairline: rgba(67, 50, 79, 0.16);
+  --border-strong: rgba(67, 50, 79, 0.55);
+  --text-primary: #43324f;
+  --text-secondary: #6f5c7a;
+  --text-tertiary: #a191a8;
+  --text-on-accent: #ffffff;
+  --accent: #f0508a;
+  --accent-soft: rgba(240, 80, 138, 0.16);
+  --accent-border: rgba(240, 80, 138, 0.5);
+  --sem-cancel: #d62839;
+  --sem-cancel-soft: rgba(214, 40, 57, 0.13);
+  --sem-cancel-border: rgba(214, 40, 57, 0.55);
+  --sem-sub: #2a9d78;
+  --sem-sub-soft: rgba(42, 157, 120, 0.13);
+  --sem-sub-border: rgba(42, 157, 120, 0.55);
+  --sem-exam: #e3870e;
+  --sem-exam-soft: rgba(227, 135, 14, 0.13);
+  --sem-exam-border: rgba(227, 135, 14, 0.55);
+  --sem-event: #7b4fd0;
+  --sem-event-soft: rgba(123, 79, 208, 0.13);
+  --sem-event-border: rgba(123, 79, 208, 0.55);
+  --sem-remote: #ef6c2f;
+  --sem-remote-soft: rgba(239, 108, 47, 0.13);
+  --sem-remote-border: rgba(239, 108, 47, 0.55);
+  --ink: #43324f;
+  --ink-soft: rgba(67, 50, 79, 0.35);
+  --rule-line: #ffd8c8;
+  --margin-line: #ffb3c6;
+  --mk-0: #ff8fab;
+  --mk-1: #ffb86b;
+  --mk-2: #ffe066;
+  --mk-3: #8ce99a;
+  --mk-4: #63e6be;
+  --mk-5: #74c0fc;
+  --mk-6: #91a7ff;
+  --mk-7: #e599f7;
+  --mk-8: #faa2c1;
+  --mk-9: #c0eb75;
+  --marker-mix: 22%;
+  --shadow-card: 3px 3px 0 rgba(67, 50, 79, 0.85);
+  --shadow-sheet: 0 -6px 0 rgba(67, 50, 79, 0.9);
+  --shadow-pill: 2px 2px 0 rgba(67, 50, 79, 0.8);
+  --paper: radial-gradient(circle at 1px 1px, var(--rule-line) 1.3px, transparent 1.6px) 0 0 / 22px 22px;
+}
+
+/* 3. chalkboard — לוח גיר */
+:root[data-theme="chalkboard"], [data-theme="chalkboard"] {
+  color-scheme: dark;
+  --bg-canvas: #21352c;
+  --bg-surface: #2a4337;
+  --bg-surface-hover: #304c3f;
+  --bg-elevated: #2a4337;
+  --bg-segment: rgba(243, 246, 238, 0.09);
+  --bg-segment-active: #2a4337;
+  --bg-glass: rgba(33, 53, 44, 0.92);
+  --bg-sheet: #1d3027;
+  --bg-backdrop: rgba(20, 15, 30, 0.62);
+  --border-hairline: rgba(243, 246, 238, 0.18);
+  --border-strong: rgba(243, 246, 238, 0.5);
+  --text-primary: #f3f6ee;
+  --text-secondary: #c6d3c2;
+  --text-tertiary: #8fa596;
+  --text-on-accent: #21352c;
+  --accent: #ffd166;
+  --accent-soft: rgba(255, 209, 102, 0.18);
+  --accent-border: rgba(255, 209, 102, 0.5);
+  --sem-cancel: #ff8fa3;
+  --sem-cancel-soft: rgba(255, 143, 163, 0.16);
+  --sem-cancel-border: rgba(255, 143, 163, 0.55);
+  --sem-sub: #8ef0b8;
+  --sem-sub-soft: rgba(142, 240, 184, 0.16);
+  --sem-sub-border: rgba(142, 240, 184, 0.55);
+  --sem-exam: #ffd166;
+  --sem-exam-soft: rgba(255, 209, 102, 0.16);
+  --sem-exam-border: rgba(255, 209, 102, 0.55);
+  --sem-event: #c9b6ff;
+  --sem-event-soft: rgba(201, 182, 255, 0.16);
+  --sem-event-border: rgba(201, 182, 255, 0.55);
+  --sem-remote: #ffb27a;
+  --sem-remote-soft: rgba(255, 178, 122, 0.16);
+  --sem-remote-border: rgba(255, 178, 122, 0.55);
+  --ink: #f3f6ee;
+  --ink-soft: rgba(243, 246, 238, 0.35);
+  --rule-line: rgba(255, 255, 255, 0.045);
+  --margin-line: rgba(255, 255, 255, 0);
+  --mk-0: #ff9aa2;
+  --mk-1: #ffb877;
+  --mk-2: #ffe38a;
+  --mk-3: #a8f0a0;
+  --mk-4: #7fe8d0;
+  --mk-5: #8fd0ff;
+  --mk-6: #a9b8ff;
+  --mk-7: #e3b2ff;
+  --mk-8: #ffb3d1;
+  --mk-9: #d4f58a;
+  --marker-mix: 20%;
+  --shadow-card: 3px 3px 0 rgba(243, 246, 238, 0.0);
+  --shadow-sheet: 0 -6px 0 rgba(243, 246, 238, 0.35);
+  --shadow-pill: 2px 2px 0 rgba(243, 246, 238, 0.45);
+  --paper: radial-gradient(ellipse at 20% 10%, rgba(255, 255, 255, 0.06), transparent 55%), radial-gradient(ellipse at 80% 90%, rgba(255, 255, 255, 0.05), transparent 50%), repeating-linear-gradient(-35deg, var(--rule-line) 0 2px, transparent 2px 9px);
+}
+
+/* 4. blueprint — שרטוט */
+:root[data-theme="blueprint"], [data-theme="blueprint"] {
+  color-scheme: dark;
+  --bg-canvas: #133a63;
+  --bg-surface: #1a4778;
+  --bg-surface-hover: #1f5188;
+  --bg-elevated: #1a4778;
+  --bg-segment: rgba(234, 244, 255, 0.09);
+  --bg-segment-active: #1a4778;
+  --bg-glass: rgba(19, 58, 99, 0.92);
+  --bg-sheet: #11355a;
+  --bg-backdrop: rgba(20, 15, 30, 0.62);
+  --border-hairline: rgba(234, 244, 255, 0.18);
+  --border-strong: rgba(234, 244, 255, 0.5);
+  --text-primary: #eaf4ff;
+  --text-secondary: #b9d3ef;
+  --text-tertiary: #86a7c9;
+  --text-on-accent: #133a63;
+  --accent: #7fe3ff;
+  --accent-soft: rgba(127, 227, 255, 0.18);
+  --accent-border: rgba(127, 227, 255, 0.5);
+  --sem-cancel: #ff8f8f;
+  --sem-cancel-soft: rgba(255, 143, 143, 0.16);
+  --sem-cancel-border: rgba(255, 143, 143, 0.55);
+  --sem-sub: #8cf5c6;
+  --sem-sub-soft: rgba(140, 245, 198, 0.16);
+  --sem-sub-border: rgba(140, 245, 198, 0.55);
+  --sem-exam: #ffd980;
+  --sem-exam-soft: rgba(255, 217, 128, 0.16);
+  --sem-exam-border: rgba(255, 217, 128, 0.55);
+  --sem-event: #d4b8ff;
+  --sem-event-soft: rgba(212, 184, 255, 0.16);
+  --sem-event-border: rgba(212, 184, 255, 0.55);
+  --sem-remote: #ffb380;
+  --sem-remote-soft: rgba(255, 179, 128, 0.16);
+  --sem-remote-border: rgba(255, 179, 128, 0.55);
+  --ink: #eaf4ff;
+  --ink-soft: rgba(234, 244, 255, 0.35);
+  --rule-line: rgba(255, 255, 255, 0.07);
+  --margin-line: rgba(255, 255, 255, 0);
+  --mk-0: #ff9e9e;
+  --mk-1: #ffbf80;
+  --mk-2: #ffe58a;
+  --mk-3: #9ff0a8;
+  --mk-4: #80f0d8;
+  --mk-5: #8fd8ff;
+  --mk-6: #a8b6ff;
+  --mk-7: #e2b0ff;
+  --mk-8: #ffb0d4;
+  --mk-9: #d0f58c;
+  --marker-mix: 20%;
+  --shadow-card: 3px 3px 0 rgba(234, 244, 255, 0.0);
+  --shadow-sheet: 0 -6px 0 rgba(234, 244, 255, 0.35);
+  --shadow-pill: 2px 2px 0 rgba(234, 244, 255, 0.45);
+  --paper: linear-gradient(var(--rule-line) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--rule-line) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+
+/* 5. neon — לילה צבעוני */
+:root[data-theme="neon"], [data-theme="neon"] {
+  color-scheme: dark;
+  --bg-canvas: #1b1630;
+  --bg-surface: #262043;
+  --bg-surface-hover: #2e2751;
+  --bg-elevated: #262043;
+  --bg-segment: rgba(247, 242, 255, 0.09);
+  --bg-segment-active: #262043;
+  --bg-glass: rgba(27, 22, 48, 0.92);
+  --bg-sheet: #191429;
+  --bg-backdrop: rgba(20, 15, 30, 0.62);
+  --border-hairline: rgba(247, 242, 255, 0.18);
+  --border-strong: rgba(247, 242, 255, 0.5);
+  --text-primary: #f7f2ff;
+  --text-secondary: #c9bfe6;
+  --text-tertiary: #8f84b3;
+  --text-on-accent: #1b1630;
+  --accent: #ff79c6;
+  --accent-soft: rgba(255, 121, 198, 0.18);
+  --accent-border: rgba(255, 121, 198, 0.5);
+  --sem-cancel: #ff6b81;
+  --sem-cancel-soft: rgba(255, 107, 129, 0.16);
+  --sem-cancel-border: rgba(255, 107, 129, 0.55);
+  --sem-sub: #5af78e;
+  --sem-sub-soft: rgba(90, 247, 142, 0.16);
+  --sem-sub-border: rgba(90, 247, 142, 0.55);
+  --sem-exam: #f4f99d;
+  --sem-exam-soft: rgba(244, 249, 157, 0.16);
+  --sem-exam-border: rgba(244, 249, 157, 0.55);
+  --sem-event: #bd93f9;
+  --sem-event-soft: rgba(189, 147, 249, 0.16);
+  --sem-event-border: rgba(189, 147, 249, 0.55);
+  --sem-remote: #ffb86c;
+  --sem-remote-soft: rgba(255, 184, 108, 0.16);
+  --sem-remote-border: rgba(255, 184, 108, 0.55);
+  --ink: #f7f2ff;
+  --ink-soft: rgba(247, 242, 255, 0.35);
+  --rule-line: rgba(255, 255, 255, 0.05);
+  --margin-line: rgba(255, 121, 198, 0);
+  --mk-0: #ff6e8a;
+  --mk-1: #ffa55c;
+  --mk-2: #ffe45e;
+  --mk-3: #6bf08f;
+  --mk-4: #4ff0d0;
+  --mk-5: #5ccfff;
+  --mk-6: #8f9bff;
+  --mk-7: #d98bff;
+  --mk-8: #ff8cc8;
+  --mk-9: #c6f55a;
+  --marker-mix: 20%;
+  --shadow-card: 3px 3px 0 rgba(247, 242, 255, 0.0);
+  --shadow-sheet: 0 -6px 0 rgba(247, 242, 255, 0.35);
+  --shadow-pill: 2px 2px 0 rgba(247, 242, 255, 0.45);
+  --paper: radial-gradient(circle at 1px 1px, var(--rule-line) 1.3px, transparent 1.6px) 0 0 / 22px 22px;
+}
+
+/* 6. oled — שחור OLED */
+:root[data-theme="oled"], [data-theme="oled"],
+:root[data-theme="black"], [data-theme="black"] {
+  color-scheme: dark;
+  --bg-canvas: #000000;
+  --bg-surface: #111114;
+  --bg-surface-hover: #18181d;
+  --bg-elevated: #111114;
+  --bg-segment: rgba(247, 247, 249, 0.09);
+  --bg-segment-active: #111114;
+  --bg-glass: rgba(0, 0, 0, 0.92);
+  --bg-sheet: #0b0b0e;
+  --bg-backdrop: rgba(20, 15, 30, 0.62);
+  --border-hairline: rgba(247, 247, 249, 0.18);
+  --border-strong: rgba(247, 247, 249, 0.5);
+  --text-primary: #f7f7f9;
+  --text-secondary: #a8a8b3;
+  --text-tertiary: #6f6f7a;
+  --text-on-accent: #04121c;
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.18);
+  --accent-border: rgba(56, 189, 248, 0.5);
+  --sem-cancel: #ff5c6c;
+  --sem-cancel-soft: rgba(255, 92, 108, 0.16);
+  --sem-cancel-border: rgba(255, 92, 108, 0.55);
+  --sem-sub: #34d399;
+  --sem-sub-soft: rgba(52, 211, 153, 0.16);
+  --sem-sub-border: rgba(52, 211, 153, 0.55);
+  --sem-exam: #fbbf24;
+  --sem-exam-soft: rgba(251, 191, 36, 0.16);
+  --sem-exam-border: rgba(251, 191, 36, 0.55);
+  --sem-event: #a78bfa;
+  --sem-event-soft: rgba(167, 139, 250, 0.16);
+  --sem-event-border: rgba(167, 139, 250, 0.55);
+  --sem-remote: #fb923c;
+  --sem-remote-soft: rgba(251, 146, 60, 0.16);
+  --sem-remote-border: rgba(251, 146, 60, 0.55);
+  --ink: #f7f7f9;
+  --ink-soft: rgba(247, 247, 249, 0.35);
+  --rule-line: rgba(255, 255, 255, 0.035);
+  --margin-line: rgba(255, 255, 255, 0);
+  --mk-0: #ff6b6b;
+  --mk-1: #ff9f43;
+  --mk-2: #ffd93d;
+  --mk-3: #6bcb77;
+  --mk-4: #2ee6c5;
+  --mk-5: #4d96ff;
+  --mk-6: #7b8cff;
+  --mk-7: #c77dff;
+  --mk-8: #ff70a6;
+  --mk-9: #b8f35a;
+  --marker-mix: 20%;
+  --shadow-card: 3px 3px 0 rgba(247, 247, 249, 0.0);
+  --shadow-sheet: 0 -6px 0 rgba(247, 247, 249, 0.35);
+  --shadow-pill: 2px 2px 0 rgba(247, 247, 249, 0.45);
+  --paper: none;
+}
+
+/* ==========================================================================
+   PART 2 — CREATIVE THEMES (4 new bespoke palettes)
+   ========================================================================== */
+
+/* 7. sunset — שקיעה חמה (warm golden-coral/plum dusk with soft star dots) */
+:root[data-theme="sunset"], [data-theme="sunset"] {
+  color-scheme: dark;
+  --bg-canvas: #24172b;
+  --bg-surface: #31203a;
+  --bg-surface-hover: #3b2746;
+  --bg-elevated: #372442;
+  --bg-segment: rgba(255, 243, 228, 0.09);
+  --bg-segment-active: #3c2747;
+  --bg-glass: rgba(36, 23, 43, 0.9);
+  --bg-sheet: #201326;
+  --bg-backdrop: rgba(16, 8, 22, 0.65);
+  --border-hairline: rgba(255, 232, 208, 0.16);
+  --border-strong: rgba(255, 232, 208, 0.48);
+  --text-primary: #fff3e4;
+  --text-secondary: #dfc4b6;
+  --text-tertiary: #a68997;
+  --text-on-accent: #24172b;
+  --accent: #ff7b54;
+  --accent-soft: rgba(255, 123, 84, 0.2);
+  --accent-border: rgba(255, 123, 84, 0.55);
+  --sem-cancel: #ff6b8b;
+  --sem-cancel-soft: rgba(255, 107, 139, 0.17);
+  --sem-cancel-border: rgba(255, 107, 139, 0.55);
+  --sem-sub: #74e3b2;
+  --sem-sub-soft: rgba(116, 227, 178, 0.16);
+  --sem-sub-border: rgba(116, 227, 178, 0.55);
+  --sem-exam: #ffd166;
+  --sem-exam-soft: rgba(255, 209, 102, 0.17);
+  --sem-exam-border: rgba(255, 209, 102, 0.55);
+  --sem-event: #d99bff;
+  --sem-event-soft: rgba(217, 155, 255, 0.17);
+  --sem-event-border: rgba(217, 155, 255, 0.55);
+  --sem-remote: #ffa45b;
+  --sem-remote-soft: rgba(255, 164, 91, 0.17);
+  --sem-remote-border: rgba(255, 164, 91, 0.55);
+  --ink: #fff3e4;
+  --ink-soft: rgba(255, 243, 228, 0.35);
+  --rule-line: rgba(255, 214, 170, 0.12);
+  --margin-line: rgba(255, 123, 84, 0.25);
+  --mk-0: #ff758f;
+  --mk-1: #ff9b54;
+  --mk-2: #ffd166;
+  --mk-3: #80ed99;
+  --mk-4: #64dfdf;
+  --mk-5: #72b5ff;
+  --mk-6: #a89bff;
+  --mk-7: #e09eff;
+  --mk-8: #ff94c2;
+  --mk-9: #d9ed92;
+  --marker-mix: 20%;
+  --shadow-card: 3px 3px 0 rgba(255, 123, 84, 0.55);
+  --shadow-sheet: 0 -6px 0 rgba(255, 209, 102, 0.35);
+  --shadow-pill: 2px 2px 0 rgba(255, 243, 228, 0.42);
+  --paper:
+    radial-gradient(ellipse at 85% 6%, rgba(255, 123, 84, 0.16), transparent 48%),
+    radial-gradient(ellipse at 12% 90%, rgba(255, 209, 102, 0.1), transparent 45%),
+    radial-gradient(circle at 2px 2px, rgba(255, 226, 176, 0.22) 1.2px, transparent 1.6px) 0 0 / 26px 26px,
+    radial-gradient(circle at 15px 15px, rgba(255, 148, 194, 0.15) 1px, transparent 1.4px) 0 0 / 26px 26px;
+}
+
+/* 8. matcha — מאצ'ה בוטני (creamy sage botanical notebook with soft grid) */
+:root[data-theme="matcha"], [data-theme="matcha"] {
+  color-scheme: light;
+  --bg-canvas: #f2f6ee;
+  --bg-surface: #fbfdf8;
+  --bg-surface-hover: #edf4e7;
+  --bg-elevated: #fbfdf8;
+  --bg-segment: rgba(34, 54, 42, 0.08);
+  --bg-segment-active: #fbfdf8;
+  --bg-glass: rgba(242, 246, 238, 0.92);
+  --bg-sheet: #eff4ea;
+  --bg-backdrop: rgba(22, 36, 28, 0.44);
+  --border-hairline: rgba(34, 54, 42, 0.15);
+  --border-strong: rgba(34, 54, 42, 0.52);
+  --text-primary: #22362a;
+  --text-secondary: #496353;
+  --text-tertiary: #799282;
+  --text-on-accent: #ffffff;
+  --accent: #4c8c5c;
+  --accent-soft: rgba(76, 140, 92, 0.16);
+  --accent-border: rgba(76, 140, 92, 0.5);
+  --sem-cancel: #d1495b;
+  --sem-cancel-soft: rgba(209, 73, 91, 0.12);
+  --sem-cancel-border: rgba(209, 73, 91, 0.52);
+  --sem-sub: #2a9d8f;
+  --sem-sub-soft: rgba(42, 157, 143, 0.13);
+  --sem-sub-border: rgba(42, 157, 143, 0.52);
+  --sem-exam: #d48c1c;
+  --sem-exam-soft: rgba(212, 140, 28, 0.13);
+  --sem-exam-border: rgba(212, 140, 28, 0.52);
+  --sem-event: #7c5cbf;
+  --sem-event-soft: rgba(124, 92, 191, 0.13);
+  --sem-event-border: rgba(124, 92, 191, 0.52);
+  --sem-remote: #de6b35;
+  --sem-remote-soft: rgba(222, 107, 53, 0.13);
+  --sem-remote-border: rgba(222, 107, 53, 0.52);
+  --ink: #22362a;
+  --ink-soft: rgba(34, 54, 42, 0.34);
+  --rule-line: rgba(98, 140, 106, 0.18);
+  --margin-line: rgba(132, 178, 138, 0.45);
+  --mk-0: #e07a5f;
+  --mk-1: #f2a65a;
+  --mk-2: #e9c46a;
+  --mk-3: #74c69d;
+  --mk-4: #4ecdc4;
+  --mk-5: #5ea9dd;
+  --mk-6: #7c8ce0;
+  --mk-7: #b583c9;
+  --mk-8: #e58ca8;
+  --mk-9: #a3c962;
+  --marker-mix: 20%;
+  --shadow-card: 3px 3px 0 rgba(34, 54, 42, 0.78);
+  --shadow-sheet: 0 -6px 0 rgba(34, 54, 42, 0.85);
+  --shadow-pill: 2px 2px 0 rgba(34, 54, 42, 0.72);
+  --paper:
+    linear-gradient(var(--rule-line) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--rule-line) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+
+/* 9. kraft — נייר קראפט (warm vintage kraft craft paper with brown ink & grain) */
+:root[data-theme="kraft"], [data-theme="kraft"] {
+  color-scheme: light;
+  --bg-canvas: #e7d5b8;
+  --bg-surface: #f3e6cf;
+  --bg-surface-hover: #ecdab9;
+  --bg-elevated: #f5ebd7;
+  --bg-segment: rgba(58, 38, 24, 0.09);
+  --bg-segment-active: #f3e6cf;
+  --bg-glass: rgba(231, 213, 184, 0.92);
+  --bg-sheet: #e5d1b1;
+  --bg-backdrop: rgba(34, 21, 12, 0.5);
+  --border-hairline: rgba(58, 38, 24, 0.18);
+  --border-strong: rgba(58, 38, 24, 0.58);
+  --text-primary: #3a2618;
+  --text-secondary: #624633;
+  --text-tertiary: #8d715c;
+  --text-on-accent: #fff9f0;
+  --accent: #b84a27;
+  --accent-soft: rgba(184, 74, 39, 0.16);
+  --accent-border: rgba(184, 74, 39, 0.55);
+  --sem-cancel: #c1322e;
+  --sem-cancel-soft: rgba(193, 50, 46, 0.13);
+  --sem-cancel-border: rgba(193, 50, 46, 0.55);
+  --sem-sub: #2d7d5e;
+  --sem-sub-soft: rgba(45, 125, 94, 0.14);
+  --sem-sub-border: rgba(45, 125, 94, 0.55);
+  --sem-exam: #b97510;
+  --sem-exam-soft: rgba(185, 117, 16, 0.15);
+  --sem-exam-border: rgba(185, 117, 16, 0.55);
+  --sem-event: #7c4d8b;
+  --sem-event-soft: rgba(124, 77, 139, 0.14);
+  --sem-event-border: rgba(124, 77, 139, 0.55);
+  --sem-remote: #c96228;
+  --sem-remote-soft: rgba(201, 98, 40, 0.14);
+  --sem-remote-border: rgba(201, 98, 40, 0.55);
+  --ink: #3a2618;
+  --ink-soft: rgba(58, 38, 24, 0.38);
+  --rule-line: rgba(114, 79, 49, 0.16);
+  --margin-line: rgba(184, 74, 39, 0.34);
+  --mk-0: #d65a47;
+  --mk-1: #e08b3e;
+  --mk-2: #d9b44a;
+  --mk-3: #679c63;
+  --mk-4: #449689;
+  --mk-5: #4c86a8;
+  --mk-6: #6f75ad;
+  --mk-7: #9d6b94;
+  --mk-8: #c97388;
+  --mk-9: #96a84c;
+  --marker-mix: 22%;
+  --shadow-card: 3px 3px 0 rgba(58, 38, 24, 0.82);
+  --shadow-sheet: 0 -6px 0 rgba(58, 38, 24, 0.88);
+  --shadow-pill: 2px 2px 0 rgba(58, 38, 24, 0.78);
+  --paper:
+    repeating-linear-gradient(12deg, rgba(94, 62, 34, 0.04) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-78deg, rgba(255, 248, 234, 0.16) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(180deg, transparent 0, transparent 31px, var(--rule-line) 31px, var(--rule-line) 32px);
+}
+
+/* 10. cyber — סייבר סינת'ווייב (deep synthwave twilight with neon grid & magenta/cyan) */
+:root[data-theme="cyber"], [data-theme="cyber"] {
+  color-scheme: dark;
+  --bg-canvas: #0d0a1f;
+  --bg-surface: #171232;
+  --bg-surface-hover: #201944;
+  --bg-elevated: #1d173d;
+  --bg-segment: rgba(0, 240, 255, 0.09);
+  --bg-segment-active: #221b48;
+  --bg-glass: rgba(13, 10, 31, 0.9);
+  --bg-sheet: #0b081b;
+  --bg-backdrop: rgba(6, 4, 16, 0.72);
+  --border-hairline: rgba(0, 240, 255, 0.2);
+  --border-strong: rgba(0, 240, 255, 0.58);
+  --text-primary: #eef1ff;
+  --text-secondary: #b9c2eb;
+  --text-tertiary: #7c85b8;
+  --text-on-accent: #090717;
+  --accent: #00f0ff;
+  --accent-soft: rgba(0, 240, 255, 0.17);
+  --accent-border: rgba(0, 240, 255, 0.55);
+  --sem-cancel: #ff2e97;
+  --sem-cancel-soft: rgba(255, 46, 151, 0.17);
+  --sem-cancel-border: rgba(255, 46, 151, 0.58);
+  --sem-sub: #39ff88;
+  --sem-sub-soft: rgba(57, 255, 136, 0.15);
+  --sem-sub-border: rgba(57, 255, 136, 0.55);
+  --sem-exam: #ffee32;
+  --sem-exam-soft: rgba(255, 238, 50, 0.16);
+  --sem-exam-border: rgba(255, 238, 50, 0.55);
+  --sem-event: #c77dff;
+  --sem-event-soft: rgba(199, 125, 255, 0.17);
+  --sem-event-border: rgba(199, 125, 255, 0.55);
+  --sem-remote: #ff8c42;
+  --sem-remote-soft: rgba(255, 140, 66, 0.17);
+  --sem-remote-border: rgba(255, 140, 66, 0.55);
+  --ink: #eef1ff;
+  --ink-soft: rgba(0, 240, 255, 0.36);
+  --rule-line: rgba(0, 240, 255, 0.085);
+  --margin-line: rgba(255, 46, 151, 0.25);
+  --mk-0: #ff2e97;
+  --mk-1: #ff8c42;
+  --mk-2: #ffee32;
+  --mk-3: #39ff88;
+  --mk-4: #00f5d4;
+  --mk-5: #00f0ff;
+  --mk-6: #6c8cff;
+  --mk-7: #c77dff;
+  --mk-8: #ff66c4;
+  --mk-9: #b8ff3b;
+  --marker-mix: 18%;
+  --shadow-card: 3px 3px 0 rgba(255, 46, 151, 0.7);
+  --shadow-sheet: 0 -6px 0 rgba(0, 240, 255, 0.45);
+  --shadow-pill: 2px 2px 0 rgba(0, 240, 255, 0.55);
+  --paper:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 46, 151, 0.14), transparent 50%),
+    linear-gradient(var(--rule-line) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(255, 46, 151, 0.075) 1px, transparent 1px) 0 0 / 28px 28px;
+}
+
+/* ==========================================================================
+   PART 3 — CLASSIC & CATPPUCCIN THEMES (6 themes with full Sketchbook tokens)
+   ========================================================================== */
+
+/* 11. Catppuccin Latte */
+:root[data-theme="catppuccin-latte"], [data-theme="catppuccin-latte"],
+:root[data-theme="latte"], [data-theme="latte"] {
+  color-scheme: light;
+  --bg-canvas: #eff1f5;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f7f8fb;
+  --bg-elevated: #e6e9ef;
+  --bg-segment: #dce0e8;
+  --bg-segment-active: #ffffff;
+  --bg-glass: rgba(239, 241, 245, 0.88);
+  --bg-sheet: #eff1f5;
+  --bg-backdrop: rgba(76, 79, 105, 0.36);
+  --border-hairline: rgba(76, 79, 105, 0.12);
+  --border-strong: rgba(76, 79, 105, 0.42);
+  --text-primary: #4c4f69;
+  --text-secondary: #6c6f85;
+  --text-tertiary: #8c8fa1;
+  --text-on-accent: #ffffff;
+  --accent: #1e66f5;
+  --accent-soft: rgba(30, 102, 245, 0.13);
+  --accent-border: rgba(30, 102, 245, 0.42);
+  --sem-cancel: #d20f39;
+  --sem-cancel-soft: rgba(210, 15, 57, 0.1);
+  --sem-cancel-border: rgba(210, 15, 57, 0.45);
+  --sem-sub: #40a02b;
+  --sem-sub-soft: rgba(64, 160, 43, 0.11);
+  --sem-sub-border: rgba(64, 160, 43, 0.45);
+  --sem-exam: #df8e1d;
+  --sem-exam-soft: rgba(223, 142, 29, 0.12);
+  --sem-exam-border: rgba(223, 142, 29, 0.45);
+  --sem-event: #8839ef;
+  --sem-event-soft: rgba(136, 57, 239, 0.11);
+  --sem-event-border: rgba(136, 57, 239, 0.45);
+  --sem-remote: #fe640b;
+  --sem-remote-soft: rgba(254, 100, 11, 0.11);
+  --sem-remote-border: rgba(254, 100, 11, 0.45);
+  --ink: #4c4f69;
+  --ink-soft: rgba(76, 79, 105, 0.32);
+  --rule-line: rgba(114, 135, 253, 0.14);
+  --margin-line: rgba(230, 69, 83, 0.25);
+  --mk-0: #e64553;
+  --mk-1: #fe640b;
+  --mk-2: #df8e1d;
+  --mk-3: #40a02b;
+  --mk-4: #179299;
+  --mk-5: #04a5e5;
+  --mk-6: #1e66f5;
+  --mk-7: #8839ef;
+  --mk-8: #ea76cb;
+  --mk-9: #7287fd;
+  --marker-mix: 16%;
+  --shadow-card: 3px 3px 0 rgba(76, 79, 105, 0.65);
+  --shadow-sheet: 0 -6px 0 rgba(76, 79, 105, 0.65);
+  --shadow-pill: 2px 2px 0 rgba(76, 79, 105, 0.55);
+  --paper: radial-gradient(circle at 1px 1px, rgba(76, 79, 105, 0.11) 1.1px, transparent 1.4px) 0 0 / 22px 22px;
+}
+
+/* 12. Catppuccin Frappé */
+:root[data-theme="catppuccin-frappe"], [data-theme="catppuccin-frappe"],
+:root[data-theme="frappe"], [data-theme="frappe"] {
+  color-scheme: dark;
+  --bg-canvas: #303446;
+  --bg-surface: #393e53;
+  --bg-surface-hover: #41475f;
+  --bg-elevated: #414559;
+  --bg-segment: #292c3c;
+  --bg-segment-active: #454b64;
+  --bg-glass: rgba(48, 52, 70, 0.88);
+  --bg-sheet: #2b2f40;
+  --bg-backdrop: rgba(18, 20, 29, 0.62);
+  --border-hairline: rgba(198, 208, 245, 0.12);
+  --border-strong: rgba(198, 208, 245, 0.42);
+  --text-primary: #c6d0f5;
+  --text-secondary: #a5adce;
+  --text-tertiary: #838ba7;
+  --text-on-accent: #232634;
+  --accent: #8caaee;
+  --accent-soft: rgba(140, 170, 238, 0.17);
+  --accent-border: rgba(140, 170, 238, 0.46);
+  --sem-cancel: #e78284;
+  --sem-cancel-soft: rgba(231, 130, 132, 0.15);
+  --sem-cancel-border: rgba(231, 130, 132, 0.48);
+  --sem-sub: #a6d189;
+  --sem-sub-soft: rgba(166, 209, 137, 0.15);
+  --sem-sub-border: rgba(166, 209, 137, 0.48);
+  --sem-exam: #e5c890;
+  --sem-exam-soft: rgba(229, 200, 144, 0.15);
+  --sem-exam-border: rgba(229, 200, 144, 0.48);
+  --sem-event: #ca9ee6;
+  --sem-event-soft: rgba(202, 158, 230, 0.15);
+  --sem-event-border: rgba(202, 158, 230, 0.48);
+  --sem-remote: #ef9f76;
+  --sem-remote-soft: rgba(239, 159, 118, 0.15);
+  --sem-remote-border: rgba(239, 159, 118, 0.48);
+  --ink: #c6d0f5;
+  --ink-soft: rgba(198, 208, 245, 0.34);
+  --rule-line: rgba(198, 208, 245, 0.06);
+  --margin-line: rgba(231, 130, 132, 0);
+  --mk-0: #e78284;
+  --mk-1: #ef9f76;
+  --mk-2: #e5c890;
+  --mk-3: #a6d189;
+  --mk-4: #81c8be;
+  --mk-5: #85c1dc;
+  --mk-6: #8caaee;
+  --mk-7: #ca9ee6;
+  --mk-8: #f4b8e4;
+  --mk-9: #babbf1;
+  --marker-mix: 18%;
+  --shadow-card: 3px 3px 0 rgba(18, 20, 30, 0.65);
+  --shadow-sheet: 0 -6px 0 rgba(198, 208, 245, 0.28);
+  --shadow-pill: 2px 2px 0 rgba(198, 208, 245, 0.35);
+  --paper: radial-gradient(circle at 1px 1px, var(--rule-line) 1.2px, transparent 1.5px) 0 0 / 24px 24px;
+}
+
+/* 13. Catppuccin Macchiato */
+:root[data-theme="catppuccin-macchiato"], [data-theme="catppuccin-macchiato"],
+:root[data-theme="macchiato"], [data-theme="macchiato"] {
+  color-scheme: dark;
+  --bg-canvas: #24273a;
+  --bg-surface: #2d3148;
+  --bg-surface-hover: #363a54;
+  --bg-elevated: #363a4f;
+  --bg-segment: #1e2030;
+  --bg-segment-active: #3a3f5a;
+  --bg-glass: rgba(36, 39, 58, 0.88);
+  --bg-sheet: #202334;
+  --bg-backdrop: rgba(12, 14, 22, 0.65);
+  --border-hairline: rgba(202, 211, 245, 0.12);
+  --border-strong: rgba(202, 211, 245, 0.42);
+  --text-primary: #cad3f5;
+  --text-secondary: #a5adcb;
+  --text-tertiary: #8087a2;
+  --text-on-accent: #181926;
+  --accent: #8aadf4;
+  --accent-soft: rgba(138, 173, 244, 0.17);
+  --accent-border: rgba(138, 173, 244, 0.46);
+  --sem-cancel: #ed8796;
+  --sem-cancel-soft: rgba(237, 135, 150, 0.15);
+  --sem-cancel-border: rgba(237, 135, 150, 0.48);
+  --sem-sub: #a6da95;
+  --sem-sub-soft: rgba(166, 218, 149, 0.15);
+  --sem-sub-border: rgba(166, 218, 149, 0.48);
+  --sem-exam: #eed49f;
+  --sem-exam-soft: rgba(238, 212, 159, 0.15);
+  --sem-exam-border: rgba(238, 212, 159, 0.48);
+  --sem-event: #c6a0f6;
+  --sem-event-soft: rgba(198, 160, 246, 0.15);
+  --sem-event-border: rgba(198, 160, 246, 0.48);
+  --sem-remote: #f5a97f;
+  --sem-remote-soft: rgba(245, 169, 127, 0.15);
+  --sem-remote-border: rgba(245, 169, 127, 0.48);
+  --ink: #cad3f5;
+  --ink-soft: rgba(202, 211, 245, 0.34);
+  --rule-line: rgba(202, 211, 245, 0.055);
+  --margin-line: rgba(237, 135, 150, 0);
+  --mk-0: #ed8796;
+  --mk-1: #f5a97f;
+  --mk-2: #eed49f;
+  --mk-3: #a6da95;
+  --mk-4: #8bd5ca;
+  --mk-5: #7dc4e4;
+  --mk-6: #8aadf4;
+  --mk-7: #c6a0f6;
+  --mk-8: #f5bde6;
+  --mk-9: #b7bdf8;
+  --marker-mix: 18%;
+  --shadow-card: 3px 3px 0 rgba(10, 12, 20, 0.72);
+  --shadow-sheet: 0 -6px 0 rgba(202, 211, 245, 0.28);
+  --shadow-pill: 2px 2px 0 rgba(202, 211, 245, 0.35);
+  --paper: radial-gradient(circle at 1px 1px, var(--rule-line) 1.2px, transparent 1.5px) 0 0 / 24px 24px;
+}
+
+/* 14. Catppuccin Mocha */
+:root[data-theme="catppuccin-mocha"], [data-theme="catppuccin-mocha"],
+:root[data-theme="mocha"], [data-theme="mocha"] {
+  color-scheme: dark;
+  --bg-canvas: #1e1e2e;
+  --bg-surface: #262639;
+  --bg-surface-hover: #2f2f46;
+  --bg-elevated: #313244;
+  --bg-segment: #181825;
+  --bg-segment-active: #35364c;
+  --bg-glass: rgba(30, 30, 46, 0.88);
+  --bg-sheet: #1a1a28;
+  --bg-backdrop: rgba(10, 10, 18, 0.66);
+  --border-hairline: rgba(205, 214, 244, 0.12);
+  --border-strong: rgba(205, 214, 244, 0.42);
+  --text-primary: #cdd6f4;
+  --text-secondary: #a6adc8;
+  --text-tertiary: #7f849c;
+  --text-on-accent: #11111b;
+  --accent: #89b4fa;
+  --accent-soft: rgba(137, 180, 250, 0.17);
+  --accent-border: rgba(137, 180, 250, 0.46);
+  --sem-cancel: #f38ba8;
+  --sem-cancel-soft: rgba(243, 139, 168, 0.15);
+  --sem-cancel-border: rgba(243, 139, 168, 0.48);
+  --sem-sub: #a6e3a1;
+  --sem-sub-soft: rgba(166, 227, 161, 0.15);
+  --sem-sub-border: rgba(166, 227, 161, 0.48);
+  --sem-exam: #f9e2af;
+  --sem-exam-soft: rgba(249, 226, 175, 0.15);
+  --sem-exam-border: rgba(249, 226, 175, 0.48);
+  --sem-event: #cba6f7;
+  --sem-event-soft: rgba(203, 166, 247, 0.15);
+  --sem-event-border: rgba(203, 166, 247, 0.48);
+  --sem-remote: #fab387;
+  --sem-remote-soft: rgba(250, 179, 135, 0.15);
+  --sem-remote-border: rgba(250, 179, 135, 0.48);
+  --ink: #cdd6f4;
+  --ink-soft: rgba(205, 214, 244, 0.34);
+  --rule-line: rgba(205, 214, 244, 0.055);
+  --margin-line: rgba(243, 139, 168, 0);
+  --mk-0: #f38ba8;
+  --mk-1: #fab387;
+  --mk-2: #f9e2af;
+  --mk-3: #a6e3a1;
+  --mk-4: #94e2d5;
+  --mk-5: #89dceb;
+  --mk-6: #89b4fa;
+  --mk-7: #cba6f7;
+  --mk-8: #f5c2e7;
+  --mk-9: #b4befe;
+  --marker-mix: 18%;
+  --shadow-card: 3px 3px 0 rgba(10, 10, 18, 0.72);
+  --shadow-sheet: 0 -6px 0 rgba(205, 214, 244, 0.28);
+  --shadow-pill: 2px 2px 0 rgba(205, 214, 244, 0.35);
+  --paper: radial-gradient(circle at 1px 1px, var(--rule-line) 1.2px, transparent 1.5px) 0 0 / 24px 24px;
+}
+
+/* 15. light — בהיר קלאסי */
+:root[data-theme="light"], [data-theme="light"],
+:root[data-theme="white"], [data-theme="white"] {
+  color-scheme: light;
+  --bg-canvas: #f2f2f7;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f8f8fb;
+  --bg-elevated: #ffffff;
+  --bg-segment: #e5e5ea;
+  --bg-segment-active: #ffffff;
+  --bg-glass: rgba(242, 242, 247, 0.88);
+  --bg-sheet: #f2f2f7;
+  --bg-backdrop: rgba(15, 23, 42, 0.36);
+  --border-hairline: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.36);
+  --text-primary: #1c1c1e;
+  --text-secondary: #58585d;
+  --text-tertiary: #8e8e93;
+  --text-on-accent: #ffffff;
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.12);
+  --accent-border: rgba(2, 132, 199, 0.42);
+  --sem-cancel: #dc2626;
+  --sem-cancel-soft: rgba(220, 38, 38, 0.1);
+  --sem-cancel-border: rgba(220, 38, 38, 0.42);
+  --sem-sub: #059669;
+  --sem-sub-soft: rgba(5, 150, 105, 0.1);
+  --sem-sub-border: rgba(5, 150, 105, 0.42);
+  --sem-exam: #d97706;
+  --sem-exam-soft: rgba(217, 119, 6, 0.11);
+  --sem-exam-border: rgba(217, 119, 6, 0.44);
+  --sem-event: #7c3aed;
+  --sem-event-soft: rgba(124, 58, 237, 0.1);
+  --sem-event-border: rgba(124, 58, 237, 0.42);
+  --sem-remote: #ea580c;
+  --sem-remote-soft: rgba(234, 88, 12, 0.1);
+  --sem-remote-border: rgba(234, 88, 12, 0.42);
+  --ink: #1c1c1e;
+  --ink-soft: rgba(28, 28, 30, 0.28);
+  --rule-line: rgba(28, 28, 30, 0.08);
+  --margin-line: rgba(220, 38, 38, 0.18);
+  --mk-0: #ef4444;
+  --mk-1: #f97316;
+  --mk-2: #eab308;
+  --mk-3: #22c55e;
+  --mk-4: #14b8a6;
+  --mk-5: #0284c7;
+  --mk-6: #4f46e5;
+  --mk-7: #9333ea;
+  --mk-8: #ec4899;
+  --mk-9: #84cc16;
+  --marker-mix: 14%;
+  --shadow-card: 3px 3px 0 rgba(28, 28, 30, 0.6);
+  --shadow-sheet: 0 -6px 0 rgba(28, 28, 30, 0.6);
+  --shadow-pill: 2px 2px 0 rgba(28, 28, 30, 0.5);
+  --paper: radial-gradient(circle at 1px 1px, var(--rule-line) 1px, transparent 1.3px) 0 0 / 24px 24px;
+}
+
+/* 16. dark — כהה קלאסי */
+:root[data-theme="dark"], [data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #111318;
+  --bg-surface: #1a1d26;
+  --bg-surface-hover: #222633;
+  --bg-elevated: #232836;
+  --bg-segment: #161922;
+  --bg-segment-active: #282d3d;
+  --bg-glass: rgba(17, 19, 24, 0.88);
+  --bg-sheet: #14171f;
+  --bg-backdrop: rgba(4, 6, 12, 0.68);
+  --border-hairline: rgba(241, 245, 249, 0.11);
+  --border-strong: rgba(241, 245, 249, 0.4);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-tertiary: #64748b;
+  --text-on-accent: #082f49;
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent-border: rgba(56, 189, 248, 0.45);
+  --sem-cancel: #f87171;
+  --sem-cancel-soft: rgba(248, 113, 113, 0.15);
+  --sem-cancel-border: rgba(248, 113, 113, 0.48);
+  --sem-sub: #34d399;
+  --sem-sub-soft: rgba(52, 211, 153, 0.15);
+  --sem-sub-border: rgba(52, 211, 153, 0.48);
+  --sem-exam: #fbbf24;
+  --sem-exam-soft: rgba(251, 191, 36, 0.15);
+  --sem-exam-border: rgba(251, 191, 36, 0.48);
+  --sem-event: #c084fc;
+  --sem-event-soft: rgba(192, 132, 252, 0.15);
+  --sem-event-border: rgba(192, 132, 252, 0.48);
+  --sem-remote: #fb923c;
+  --sem-remote-soft: rgba(251, 146, 60, 0.15);
+  --sem-remote-border: rgba(251, 146, 60, 0.48);
+  --ink: #f1f5f9;
+  --ink-soft: rgba(241, 245, 249, 0.32);
+  --rule-line: rgba(241, 245, 249, 0.055);
+  --margin-line: rgba(248, 113, 113, 0);
+  --mk-0: #f87171;
+  --mk-1: #fb923c;
+  --mk-2: #facc15;
+  --mk-3: #4ade80;
+  --mk-4: #2dd4bf;
+  --mk-5: #38bdf8;
+  --mk-6: #818cf8;
+  --mk-7: #c084fc;
+  --mk-8: #f472b6;
+  --mk-9: #a3e635;
+  --marker-mix: 16%;
+  --shadow-card: 3px 3px 0 rgba(0, 0, 0, 0.65);
+  --shadow-sheet: 0 -6px 0 rgba(241, 245, 249, 0.26);
+  --shadow-pill: 2px 2px 0 rgba(241, 245, 249, 0.32);
+  --paper: radial-gradient(circle at 1px 1px, var(--rule-line) 1.1px, transparent 1.4px) 0 0 / 24px 24px;
+}
+
+/* ==========================================================================
+   PART 4 — UI STYLE OVERRIDES (sketchbook | cozy | minimal)
+   ========================================================================== */
+
+/* Style: Cozy — נעים (soft organic paper, rounded corners, diffuse shadows, no tilt) */
+:root[data-ui-style="cozy"],
+:root[data-theme][data-ui-style="cozy"],
+[data-ui-style="cozy"] {
+  --font-sans: "Playpen Sans Hebrew", "Heebo", system-ui, sans-serif;
+  --font-display: "Playpen Sans Hebrew", "Rubik", "Heebo", system-ui, sans-serif;
+
+  --radius-xs: 10px;
+  --radius-sm: 14px;
+  --radius-md: 18px;
+  --radius-lg: 22px;
+  --radius-xl: 26px;
+  --wobble-a: 18px;
+  --wobble-b: 20px;
+
+  --stroke: 1.5px;
+  --stroke-subtle: 1px;
+  --marker-mix: 13%;
+  --card-tilt-odd: 0deg;
+  --card-tilt-even: 0deg;
+  --chip-tilt: 0deg;
+  --tape-opacity: 0.72;
+  --double-stroke-opacity: 0;
+
+  --shadow-card: 0 6px 20px -4px color-mix(in srgb, var(--ink) 14%, transparent), 0 2px 6px -1px color-mix(in srgb, var(--ink) 8%, transparent);
+  --shadow-sheet: 0 -12px 36px color-mix(in srgb, var(--ink) 22%, transparent);
+  --shadow-pill: 0 3px 10px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+/* Style: Minimal — נקי (clean modern geometric sans, crisp 1px borders, no paper texture) */
+:root[data-ui-style="minimal"],
+:root[data-theme][data-ui-style="minimal"],
+[data-ui-style="minimal"] {
+  --font-sans: "Heebo", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Rubik", "Heebo", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --wobble-a: 10px;
+  --wobble-b: 14px;
+
+  --stroke: 1px;
+  --stroke-subtle: 1px;
+  --marker-mix: 7%;
+  --card-tilt-odd: 0deg;
+  --card-tilt-even: 0deg;
+  --chip-tilt: 0deg;
+  --tape-opacity: 0;
+  --double-stroke-opacity: 0;
+
+  --paper: none;
+  --shadow-card: 0 1px 3px color-mix(in srgb, var(--ink) 9%, transparent), 0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent);
+  --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.28);
+  --shadow-pill: 0 1px 4px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* ==========================================================================
+   PART 5 — REUSABLE SKETCHBOOK COMPONENTS (prefix sk-)
+   ========================================================================== */
+
+.sk-paper {
+  background-color: var(--bg-canvas);
+  background-image: var(--paper);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.sk-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+[data-ui-style="cozy"] .sk-title,
+[data-ui-style="minimal"] .sk-title {
+  font-weight: 700;
+}
+
+/* Highlighter marker swipe behind text */
+.sk-highlight {
+  background-image: linear-gradient(
+    100deg,
+    transparent 0 2%,
+    color-mix(in srgb, var(--hl, var(--accent)) 38%, transparent) 2% 96%,
+    transparent 96%
+  );
+  background-size: 100% 0.55em;
+  background-position: 0 88%;
+  background-repeat: no-repeat;
+  padding-inline: 4px;
+}
+
+[data-ui-style="minimal"] .sk-highlight {
+  background-image: none;
+  padding-inline: 0;
+}
+
+/* Card: ink outline, wobbly corners, hard colored marker shadow. Set --subj for marker color. */
+.sk-card {
+  --subj: var(--mk-5);
+  position: relative;
+  background: var(--bg-surface);
+  background: color-mix(in srgb, var(--subj) var(--marker-mix), var(--bg-surface));
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-md);
+  box-shadow: 4px 4px 0 var(--subj);
+  padding: 14px 16px;
+  transition: transform 180ms var(--ease-spring), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.sk-card:nth-child(3n + 1) {
+  border-radius: var(--radius-lg);
+  rotate: var(--card-tilt-odd);
+}
+
+.sk-card:nth-child(3n + 2) {
+  rotate: var(--card-tilt-even);
+}
+
+.sk-card:active {
+  transform: translate(3px, 3px);
+  rotate: 0deg;
+  box-shadow: 1px 1px 0 var(--subj);
+}
+
+/* Cozy & Minimal card adaptations */
+[data-ui-style="cozy"] .sk-card {
+  border-color: color-mix(in srgb, var(--subj) 38%, var(--border-hairline));
+  box-shadow: var(--shadow-card);
+}
+[data-ui-style="cozy"] .sk-card:active {
+  transform: scale(0.988);
+  box-shadow: var(--shadow-pill);
+}
+
+[data-ui-style="minimal"] .sk-card {
+  border-color: var(--border-hairline);
+  border-inline-start: 3px solid var(--subj);
+  box-shadow: var(--shadow-card);
+}
+[data-ui-style="minimal"] .sk-card:active {
+  transform: scale(0.992);
+  box-shadow: var(--shadow-pill);
+}
+
+/* Second pencil stroke, slightly off */
+.sk-card--double::after {
+  content: "";
+  position: absolute;
+  inset: -3px -2px -2px -3px;
+  border: 1.2px solid var(--ink-soft);
+  border-radius: var(--wobble-b);
+  pointer-events: none;
+  transform: rotate(0.6deg);
+  opacity: var(--double-stroke-opacity);
+}
+
+/* Cancelled / warning state: dashed + diagonal stripes */
+.sk-card--striped {
+  --subj: var(--sem-cancel);
+  border-style: dashed;
+  border-color: var(--sem-cancel);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 9px,
+      color-mix(in srgb, var(--sem-cancel) 14%, transparent) 9px 11px
+    ),
+    var(--bg-surface);
+}
+
+[data-ui-style="minimal"] .sk-card--striped {
+  background: color-mix(in srgb, var(--sem-cancel) 9%, var(--bg-surface));
+  border-style: solid;
+  border-color: var(--sem-cancel-border);
+  border-inline-start: 3px solid var(--sem-cancel);
+}
+
+/* Washi tape on top of a card */
+.sk-tape::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  inset-inline-start: 22px;
+  width: 54px;
+  height: 17px;
+  background: color-mix(in srgb, var(--tape, var(--subj, var(--mk-6))) 55%, transparent);
+  border-inline: 2px dotted color-mix(in srgb, var(--ink) 25%, transparent);
+  transform: rotate(-6deg);
+  pointer-events: none;
+  opacity: var(--tape-opacity);
+  transition: opacity 180ms ease;
+}
+
+/* Buttons */
+.sk-btn {
+  font: inherit;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--wobble-a);
+  box-shadow: 3px 3px 0 var(--ink);
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-spring), box-shadow 150ms ease, background-color 150ms ease;
+}
+.sk-btn--primary {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+.sk-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+[data-ui-style="cozy"] .sk-btn {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-pill);
+}
+[data-ui-style="cozy"] .sk-btn:active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+
+[data-ui-style="minimal"] .sk-btn {
+  border-color: var(--border-hairline);
+  box-shadow: var(--shadow-pill);
+  font-weight: 600;
+}
+[data-ui-style="minimal"] .sk-btn--primary {
+  border-color: transparent;
+}
+[data-ui-style="minimal"] .sk-btn:active {
+  transform: scale(0.98);
+  box-shadow: none;
+}
+
+/* Chips */
+.sk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--wobble-a);
+  background: var(--bg-surface);
+  font-weight: 700;
+  font-size: 0.85em;
+  transform: rotate(var(--chip-tilt));
+  white-space: nowrap;
+  transition: transform 160ms var(--ease-spring), box-shadow 160ms ease;
+}
+.sk-chip--active {
+  background: var(--mk-2);
+  color: #23264a;
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+[data-ui-style="cozy"] .sk-chip {
+  border-radius: var(--radius-pill);
+  border-width: 1px;
+}
+[data-ui-style="cozy"] .sk-chip--active {
+  box-shadow: var(--shadow-pill);
+}
+
+[data-ui-style="minimal"] .sk-chip {
+  border-radius: var(--radius-pill);
+  border-width: 1px;
+  font-weight: 600;
+}
+[data-ui-style="minimal"] .sk-chip--active {
+  background: var(--accent);
+  color: var(--text-on-accent);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Dashed empty / note box */
+.sk-dashed-box {
+  border: var(--stroke) dashed var(--ink-soft);
+  border-radius: var(--radius-xl);
+  padding: 18px;
+}
+
+[data-ui-style="minimal"] .sk-dashed-box {
+  border-style: solid;
+  border-color: var(--border-hairline);
+  background: var(--bg-surface);
+}
+
+/* Hand-drawn wavy divider */
+.sk-wavy-rule {
+  height: 8px;
+  border: 0;
+  background: var(--ink);
+  opacity: 0.55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='8' viewBox='0 0 60 8'%3E%3Cpath d='M0 4 Q 7.5 0.5 15 4 T 30 4 T 45 4 T 60 4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x center / 60px 8px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='8' viewBox='0 0 60 8'%3E%3Cpath d='M0 4 Q 7.5 0.5 15 4 T 30 4 T 45 4 T 60 4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x center / 60px 8px;
+}
+
+[data-ui-style="minimal"] .sk-wavy-rule {
+  height: 1px;
+  opacity: 1;
+  background: var(--border-hairline);
+  -webkit-mask: none;
+  mask: none;
+}
+
+/* Toggle switch: <button class="sk-toggle" aria-checked="true"><span></span></button> */
+.sk-toggle {
+  position: relative;
+  width: 50px;
+  height: 28px;
+  padding: 0;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--wobble-a);
+  background: var(--bg-segment);
+  cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.sk-toggle > span {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50% 45% 52% 48%;
+  background: var(--bg-surface);
+  transition: inset-inline-start 200ms var(--ease-spring), transform 200ms var(--ease-spring);
+}
+.sk-toggle[aria-checked="true"] {
+  background: var(--sem-sub);
+}
+.sk-toggle[aria-checked="true"] > span {
+  inset-inline-start: 24px;
+}
+
+[data-ui-style="cozy"] .sk-toggle,
+[data-ui-style="minimal"] .sk-toggle {
+  border-radius: var(--radius-pill);
+  border-color: var(--border-strong);
+}
+[data-ui-style="cozy"] .sk-toggle > span,
+[data-ui-style="minimal"] .sk-toggle > span {
+  border-radius: 50%;
+  border-width: 1px;
+  top: 3px;
+  inset-inline-start: 3px;
+}
+[data-ui-style="cozy"] .sk-toggle[aria-checked="true"] > span,
+[data-ui-style="minimal"] .sk-toggle[aria-checked="true"] > span {
+  inset-inline-start: 25px;
+}
+
+/* Pencil wobble filter (requires <SketchyFilterSvg /> rendered once on page) */
+.sk-wobble {
+  filter: url(#sk-wobble);
+}
+
+[data-ui-style="cozy"] .sk-wobble,
+[data-ui-style="minimal"] .sk-wobble {
+  filter: none;
+}
+
+/* ---------- Sketch Illustration Keyframes ---------- */
+@keyframes sk-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+@keyframes sk-plane-glide {
+  0%, 100% {
+    transform: translate(0px, 0px) rotate(-2deg);
+  }
+  50% {
+    transform: translate(-5px, -6px) rotate(2deg);
+  }
+}
+
+@keyframes sk-twinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes sk-dash-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.sk-anim-float {
+  animation: sk-float 4.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sk-anim-plane {
+  animation: sk-plane-glide 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sk-anim-twinkle {
+  animation: sk-twinkle 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sk-anim-twinkle-delay {
+  animation: sk-twinkle 3.2s ease-in-out 1.1s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sk-anim-dash {
+  animation: sk-dash-flow 3s linear infinite;
+}
+
+/* ---------- Reduced Motion Respect ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sk-card,
+  .sk-chip {
+    rotate: none !important;
+    transform: none !important;
+  }
+  .sk-anim-float,
+  .sk-anim-plane,
+  .sk-anim-twinkle,
+  .sk-anim-twinkle-delay,
+  .sk-anim-dash {
+    animation: none !important;
+  }
+}

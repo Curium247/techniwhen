@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
             case "schedule":
             case "changes":
             case "exams":
+            case "tasks":
             case "events":
                 return tab;
             default:

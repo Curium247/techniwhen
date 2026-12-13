@@ -187,3 +187,40 @@ export const CodeIcon: React.FC<IconProps> = ({ size = 16, className }) => (
     <path d="m8 6-6 6 6 6" />
   </svg>
 );
+
+export const SearchIcon: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);
+
+export const ChecklistIcon: React.FC<IconProps> = ({ size = 20, className }) => (
+  <svg {...baseProps(size, className)}>
+    <rect x="4" y="4" width="16" height="16" rx="3" />
+    <path d="m8.5 10.5 1.7 1.7 3.8-3.8" />
+    <path d="M8.5 15.5h7" />
+  </svg>
+);
+
+export const PlusIcon: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const TrashIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M3 6h18" />
+    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+  </svg>
+);
+
+export const CalendarExportIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...baseProps(size, className)}>
+    <rect x="3" y="4" width="18" height="17" rx="3" />
+    <path d="M8 2v4M16 2v4M3 9.5h18" />
+    <path d="M12 12.5v5m0 0-2-2m2 2 2-2" />
+  </svg>
+);

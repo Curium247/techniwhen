@@ -1,0 +1,4 @@
+<!-- Hand-drawn wavy divider. Tile horizontally (60x8). Recolor via stroke or use as a CSS mask. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="8" viewBox="0 0 60 8">
+  <path d="M0 4 Q 7.5 0.5 15 4 T 30 4 T 45 4 T 60 4" fill="none" stroke="#23264a" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

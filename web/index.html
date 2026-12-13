@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl" data-theme="white">
+<html lang="he" dir="rtl" data-theme="notebook" data-ui-style="sketchbook">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -9,9 +9,9 @@
       content="מערכת שעות חכמה, שינויים בזמן אמת ולוח מבחנים לטכני חיל האוויר חיפה"
     />
     <meta name="theme-color" content="#fdf6e3" id="meta-theme-color" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="techniwhen" />
     <meta name="mobile-web-app-capable" content="yes" />
 
@@ -19,34 +19,85 @@
     <link rel="icon" type="image/png" href="/icons/favicon.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 
+    <link
+      rel="preload"
+      href="/fonts/playpen-sans-hebrew-hebrew-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/gveret-levin-hebrew-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Rubik:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
     <script>
-      // Prevent theme flash before React mounts
+      // Prevent theme & UI style flash before React mounts
       (function () {
         try {
           var raw = localStorage.getItem("techniwhen_settings_v2");
+          var legacyMap = {
+            black: "oled",
+            white: "light",
+            latte: "catppuccin-latte",
+            frappe: "catppuccin-frappe",
+            macchiato: "catppuccin-macchiato",
+            mocha: "catppuccin-mocha",
+          };
+          var colors = {
+            notebook: "#fdf6e3",
+            watercolor: "#fff0e8",
+            chalkboard: "#21352c",
+            blueprint: "#133a63",
+            neon: "#1b1630",
+            oled: "#000000",
+            sunset: "#24172b",
+            matcha: "#f2f6ee",
+            kraft: "#e7d5b8",
+            cyber: "#0d0a1f",
+            "catppuccin-latte": "#eff1f5",
+            "catppuccin-frappe": "#303446",
+            "catppuccin-macchiato": "#24273a",
+            "catppuccin-mocha": "#1e1e2e",
+            light: "#f2f2f7",
+            dark: "#111318",
+          };
           if (raw) {
             var parsed = JSON.parse(raw);
             if (parsed && parsed.theme) {
-              document.documentElement.setAttribute("data-theme", parsed.theme);
-              var colors = {"white": "#fdf6e3", "latte": "#fff0e8", "frappe": "#21352c", "macchiato": "#133a63", "mocha": "#1b1630", "black": "#000000"};
-              var meta = document.getElementById("meta-theme-color");
-              if (meta && colors[parsed.theme]) {
-                meta.setAttribute("content", colors[parsed.theme]);
+              var resolved = legacyMap[parsed.theme] || parsed.theme;
+              if (colors[resolved]) {
+                document.documentElement.setAttribute("data-theme", resolved);
+                var meta = document.getElementById("meta-theme-color");
+                if (meta) {
+                  meta.setAttribute("content", colors[resolved]);
+                }
               }
+            }
+            if (
+              parsed &&
+              (parsed.uiStyle === "sketchbook" ||
+                parsed.uiStyle === "cozy" ||
+                parsed.uiStyle === "minimal")
+            ) {
+              document.documentElement.setAttribute("data-ui-style", parsed.uiStyle);
             }
           }
         } catch (e) {}
       })();
     </script>
   </head>
-  <body>
-    <!-- Hand-drawn "pencil" filter used by sketch outlines -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-      <filter id="sketchy" x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise" />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" />
-      </filter>
-    </svg>
+  <body class="sk-paper">
     <div id="root"></div>
     <script type="module" src="/src/client/main.tsx"></script>
   </body>

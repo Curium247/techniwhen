@@ -9,6 +9,7 @@ import {
   type EventItem,
   type ExamItem,
   type GradeGroup,
+  type LiveLessonState,
   type OriginalLessonRef,
   type RawChange,
   type RawDaySchedule,
@@ -2189,6 +2190,162 @@ export function shouldCatchUpOnResume(
   const lastDate = new Date(lastMs);
   const nextAfterLast = getNextSyncInfo(lastDate).nextSyncDate;
   return now.getTime() >= nextAfterLast.getTime();
+}
+
+function parseClockToMinutes(hhmm: string | null | undefined): number | null {
+  if (!hhmm) return null;
+  const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = Number.parseInt(m[1], 10);
+  const min = Number.parseInt(m[2], 10);
+  if (!Number.isFinite(h) || !Number.isFinite(min)) return null;
+  return h * 60 + min;
+}
+
+/**
+ * Computes the live "Now & Next Lesson" status for today's processed DaySchedule.
+ * Ignores cancelled blocks so students see accurate active/next lesson & end-of-day times.
+ */
+export function getLiveLessonState(
+  todayDay: DaySchedule | null | undefined,
+  now: Date = new Date(),
+): LiveLessonState {
+  if (!todayDay) {
+    return {
+      status: 'day_off',
+      currentBlock: null,
+      nextBlock: null,
+      progressPercent: 0,
+      minutesRemaining: 0,
+      minutesUntilNext: 0,
+      dayStartTime: null,
+      dayEndTime: null,
+      remainingLessonsCount: 0,
+    };
+  }
+
+  const activeBlocks = todayDay.blocks
+    .filter((b) => b.changeType !== 'cancellation')
+    .map((b) => ({
+      block: b,
+      startMin: parseClockToMinutes(b.startTime),
+      endMin: parseClockToMinutes(b.endTime),
+    }))
+    .filter(
+      (x): x is { block: ScheduleBlock; startMin: number; endMin: number } =>
+        x.startMin !== null && x.endMin !== null && x.endMin > x.startMin,
+    )
+    .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
+
+  if (activeBlocks.length === 0) {
+    return {
+      status: 'day_off',
+      currentBlock: null,
+      nextBlock: null,
+      progressPercent: 0,
+      minutesRemaining: 0,
+      minutesUntilNext: 0,
+      dayStartTime: null,
+      dayEndTime: null,
+      remainingLessonsCount: 0,
+    };
+  }
+
+  const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const dayStartTime = activeBlocks[0].block.startTime;
+  const latestEndEntry = activeBlocks.reduce((best, cur) =>
+    cur.endMin > best.endMin ? cur : best,
+  );
+  const dayEndTime = latestEndEntry.block.endTime;
+
+  const firstStart = activeBlocks[0].startMin;
+  const lastEnd = latestEndEntry.endMin;
+
+  if (nowMin < firstStart) {
+    return {
+      status: 'before_day',
+      currentBlock: null,
+      nextBlock: activeBlocks[0].block,
+      progressPercent: 0,
+      minutesRemaining: 0,
+      minutesUntilNext: Math.max(1, Math.ceil(firstStart - nowMin)),
+      dayStartTime,
+      dayEndTime,
+      remainingLessonsCount: activeBlocks.length,
+    };
+  }
+
+  if (nowMin >= lastEnd) {
+    return {
+      status: 'after_day',
+      currentBlock: null,
+      nextBlock: null,
+      progressPercent: 100,
+      minutesRemaining: 0,
+      minutesUntilNext: 0,
+      dayStartTime,
+      dayEndTime,
+      remainingLessonsCount: 0,
+    };
+  }
+
+  const currentEntry = activeBlocks.find(
+    (x) => nowMin >= x.startMin && nowMin < x.endMin,
+  );
+  if (currentEntry) {
+    const duration = Math.max(1, currentEntry.endMin - currentEntry.startMin);
+    const elapsed = nowMin - currentEntry.startMin;
+    const progressPercent = Math.max(
+      0,
+      Math.min(100, Math.round((elapsed / duration) * 100)),
+    );
+    const minutesRemaining = Math.max(1, Math.ceil(currentEntry.endMin - nowMin));
+    const upcoming = activeBlocks.filter((x) => x.startMin >= currentEntry.endMin);
+    return {
+      status: 'in_lesson',
+      currentBlock: currentEntry.block,
+      nextBlock: upcoming[0]?.block ?? null,
+      progressPercent,
+      minutesRemaining,
+      minutesUntilNext: upcoming[0]
+        ? Math.max(0, Math.ceil(upcoming[0].startMin - nowMin))
+        : 0,
+      dayStartTime,
+      dayEndTime,
+      remainingLessonsCount: upcoming.length + 1,
+    };
+  }
+
+  // Between lessons (break)
+  const upcoming = activeBlocks.filter((x) => x.startMin > nowMin);
+  const nextEntry = upcoming[0] ?? null;
+  const prevEnded = activeBlocks
+    .filter((x) => x.endMin <= nowMin)
+    .sort((a, b) => b.endMin - a.endMin)[0];
+  let breakProgress = 0;
+  if (prevEnded && nextEntry && nextEntry.startMin > prevEnded.endMin) {
+    breakProgress = Math.max(
+      0,
+      Math.min(
+        100,
+        Math.round(
+          ((nowMin - prevEnded.endMin) / (nextEntry.startMin - prevEnded.endMin)) * 100,
+        ),
+      ),
+    );
+  }
+
+  return {
+    status: 'break',
+    currentBlock: null,
+    nextBlock: nextEntry?.block ?? null,
+    progressPercent: breakProgress,
+    minutesRemaining: 0,
+    minutesUntilNext: nextEntry ? Math.max(1, Math.ceil(nextEntry.startMin - nowMin)) : 0,
+    dayStartTime,
+    dayEndTime,
+    remainingLessonsCount: upcoming.length,
+  };
 }
 
 export function formatHoursRangeHe(startHour: number, endHour: number): string {

@@ -1,18 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AppThemeId,
   ClassesApiResponse,
   DetectedSubjectsSummary,
   GradeGroup,
   SyncWindowInfo,
+  UiStyle,
   UserSettings,
 } from "../../shared/types";
+import {
+  THEME_CATEGORY_LABELS,
+  THEMES,
+  ThemeCategory,
+  UI_STYLES,
+} from "../lib/themes";
 import { PwaInstallState } from "../hooks/usePwaInstall";
 import {
   getNotificationPermission,
   requestNotificationPermission,
 } from "../lib/notifications";
-import { isNativeApp } from "../lib/native";
 import { AboutView } from "./AboutView";
 import {
   BellIcon,
@@ -44,74 +49,13 @@ interface SettingsSheetProps {
   pwa: PwaInstallState;
 }
 
-interface ThemeMeta {
-  id: AppThemeId;
-  label: string;
-  canvas: string;
-  surface: string;
-  accent: string;
-  cancel: string;
-  sub: string;
-}
+const THEME_CATEGORIES: ThemeCategory[] = ["sketchbook", "creative", "classic"];
 
-const NATIVE_APP = isNativeApp();
-
-const THEMES: ThemeMeta[] = [
-  {
-    id: "white",
-    label: "מחברת",
-    canvas: "#fdf6e3",
-    surface: "#fffdf5",
-    accent: "#3d5af1",
-    cancel: "#ff6b6b",
-    sub: "#38d9a9",
-  },
-  {
-    id: "latte",
-    label: "צבעי מים",
-    canvas: "#fff0e8",
-    surface: "#fffaf6",
-    accent: "#f0508a",
-    cancel: "#ff8fab",
-    sub: "#63e6be",
-  },
-  {
-    id: "frappe",
-    label: "לוח גיר",
-    canvas: "#21352c",
-    surface: "#2a4337",
-    accent: "#ffd166",
-    cancel: "#ff9aa2",
-    sub: "#7fe8d0",
-  },
-  {
-    id: "macchiato",
-    label: "שרטוט",
-    canvas: "#133a63",
-    surface: "#1a4778",
-    accent: "#7fe3ff",
-    cancel: "#ff9e9e",
-    sub: "#80f0d8",
-  },
-  {
-    id: "mocha",
-    label: "לילה צבעוני",
-    canvas: "#1b1630",
-    surface: "#262043",
-    accent: "#ff79c6",
-    cancel: "#ff6e8a",
-    sub: "#4ff0d0",
-  },
-  {
-    id: "black",
-    label: "שחור OLED",
-    canvas: "#000000",
-    surface: "#111114",
-    accent: "#38bdf8",
-    cancel: "#ff6b6b",
-    sub: "#2ee6c5",
-  },
-];
+const UI_STYLE_SHORT_LABELS: Record<UiStyle, { title: string; subtitle: string }> = {
+  sketchbook: { title: "סקצ'בוק", subtitle: "קווי דיו וטושים" },
+  cozy: { title: "נעים", subtitle: "עגול ורך" },
+  minimal: { title: "נקי", subtitle: "מודרני וחלק" },
+};
 
 const SwitchRow: React.FC<{
   title: string;
@@ -286,7 +230,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               <ChevronRightIcon size={17} />
               <span>חזרה להגדרות</span>
             </button>
-            <h2 className="sheet-title sheet-title-center">אודות</h2>
+            <h2 className="sheet-title sheet-title-center">
+              <span className="sk-highlight">אודות</span>
+            </h2>
             <button
               type="button"
               className="icon-btn sheet-close-end"
@@ -298,7 +244,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           </div>
         ) : (
           <div className="sheet-header">
-            <h2 className="sheet-title">הגדרות</h2>
+            <h2 className="sheet-title">
+              <span className="sk-highlight">הגדרות</span>
+            </h2>
             <button
               type="button"
               className="icon-btn"
@@ -526,58 +474,121 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 </div>
               </div>
 
-              {/* 3. Themes & Accessibility */}
+              {/* 3. Design Studio: UI Style + 16 Themes + Accessibility */}
               <div className="settings-group">
-                <div className="settings-group-title">עיצוב וערכות נושא</div>
+                <div className="settings-group-title">עיצוב, סגנון וערכות נושא</div>
                 <div className="settings-card">
-                  <div className="theme-grid">
-                    {THEMES.map((t) => {
-                      const active = settings.theme === t.id;
-                      return (
-                        <button
-                          type="button"
-                          key={t.id}
-                          className={`theme-swatch ${active ? "active" : ""}`}
-                          onClick={() =>
-                            onUpdateSettings((prev) => ({
-                              ...prev,
-                              theme: t.id,
-                            }))
-                          }
-                        >
-                          <div
-                            className="theme-preview-bar"
-                            style={{ background: t.canvas }}
+                  {/* UI Style 3-way selector */}
+                  <div className="settings-row stacked">
+                    <div className="settings-row-text">
+                      <span className="settings-row-title">סגנון ממשק</span>
+                      <span className="settings-row-sub">
+                        בחר בין מחברת מצוירת ביד, עיצוב רך ונעים, או ממשק נקי ומינימליסטי
+                      </span>
+                    </div>
+                    <div
+                      className="ui-style-grid"
+                      role="radiogroup"
+                      aria-label="סגנון ממשק"
+                    >
+                      {UI_STYLES.map((st) => {
+                        const active = (settings.uiStyle ?? "sketchbook") === st.id;
+                        const short = UI_STYLE_SHORT_LABELS[st.id];
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            className={`ui-style-card ${active ? "active" : ""}`}
+                            title={st.description}
+                            onClick={() =>
+                              onUpdateSettings((prev) => ({
+                                ...prev,
+                                uiStyle: st.id,
+                              }))
+                            }
                           >
                             <span
-                              style={{
-                                width: 24,
-                                height: 10,
-                                borderRadius: 4,
-                                background: t.surface,
-                                display: "inline-block",
-                              }}
+                              className={`ui-style-preview preview-${st.id}`}
+                              aria-hidden="true"
                             />
-                            <span className="theme-preview-dots">
-                              <span
-                                className="theme-preview-dot"
-                                style={{ background: t.accent }}
-                              />
-                              <span
-                                className="theme-preview-dot"
-                                style={{ background: t.sub }}
-                              />
-                              <span
-                                className="theme-preview-dot"
-                                style={{ background: t.cancel }}
-                              />
-                            </span>
+                            <span className="ui-style-name">{short.title}</span>
+                            <span className="ui-style-desc">{short.subtitle}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Categorized Visual Theme Gallery */}
+                  <div className="theme-gallery">
+                    {THEME_CATEGORIES.map((category) => {
+                      const items = THEMES.filter((t) => t.category === category);
+                      if (items.length === 0) return null;
+                      return (
+                        <div className="theme-category-block" key={category}>
+                          <div className="theme-category-header">
+                            <span>{THEME_CATEGORY_LABELS[category]}</span>
+                            <span className="tabular-nums">{items.length}</span>
                           </div>
-                          <span className="theme-name">
-                            <span>{t.label}</span>
-                            {active && <CheckIcon size={14} />}
-                          </span>
-                        </button>
+                          <div className="theme-grid">
+                            {items.map((t) => {
+                              const active = settings.theme === t.id;
+                              const [, surface, ink, accent] = t.swatches;
+                              const dots = (t.markerSwatches ?? [accent]).slice(0, 4);
+                              return (
+                                <button
+                                  type="button"
+                                  key={t.id}
+                                  className={`theme-swatch ${active ? "active" : ""}`}
+                                  title={t.description}
+                                  aria-pressed={active}
+                                  onClick={() =>
+                                    onUpdateSettings((prev) => ({
+                                      ...prev,
+                                      theme: t.id,
+                                    }))
+                                  }
+                                >
+                                  <div
+                                    className="theme-preview-card sk-paper"
+                                    data-theme={t.id}
+                                    style={{
+                                      borderColor: ink,
+                                    }}
+                                  >
+                                    <span
+                                      className="theme-preview-mini-bar"
+                                      style={{
+                                        backgroundColor: surface,
+                                        borderColor: ink,
+                                        boxShadow: `2px 2px 0 ${accent}`,
+                                      }}
+                                    />
+                                    <span className="theme-preview-dots">
+                                      {dots.map((dotColor, idx) => (
+                                        <span
+                                          key={idx}
+                                          className="theme-preview-dot"
+                                          style={{ backgroundColor: dotColor }}
+                                        />
+                                      ))}
+                                    </span>
+                                  </div>
+                                  <span className="theme-name">
+                                    <span>{t.label}</span>
+                                    {active && (
+                                      <span className="theme-check-badge" aria-hidden="true">
+                                        <CheckIcon size={11} />
+                                      </span>
+                                    )}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
@@ -679,27 +690,65 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                     }
                   />
                   <SwitchRow
-                    title="מבחנים קרובים (עד 7 ימים)"
-                    subtitle="תזכורת אוטומטית למבחנים בשבוע הקרוב"
+                    title="מבחנים קרובים"
+                    subtitle="תזכורות אוטומטיות לפי הימים שנבחרו לפני כל מבחן"
                     checked={settings.notifyExamsWeek}
                     onChange={(val) =>
                       void handleToggleNotify("notifyExamsWeek", val)
                     }
                   />
+                  {settings.notifyExamsWeek && (
+                    <div className="settings-row stacked">
+                      <div className="settings-row-text">
+                        <span className="settings-row-title">מתי להזכיר לפני מבחן</span>
+                        <span className="settings-row-sub">
+                          בחר את התזמונים שתרצה לקבל בהם התראה
+                        </span>
+                      </div>
+                      <div className="hidden-subjects-wrap">
+                        {[
+                          { days: 7, label: "7 ימים לפני" },
+                          { days: 3, label: "3 ימים לפני" },
+                          { days: 1, label: "יום לפני" },
+                          { days: 0, label: "ביום המבחן" },
+                        ].map((opt) => {
+                          const active = (settings.examReminderDays ?? [7, 3, 1]).includes(
+                            opt.days,
+                          );
+                          return (
+                            <button
+                              type="button"
+                              key={opt.days}
+                              className={`subject-toggle-pill ${active ? "" : "hidden-item"}`}
+                              aria-pressed={active}
+                              onClick={() =>
+                                onUpdateSettings((prev) => {
+                                  const cur = prev.examReminderDays ?? [7, 3, 1];
+                                  const exists = cur.includes(opt.days);
+                                  const next = exists
+                                    ? cur.length > 1
+                                      ? cur.filter((d) => d !== opt.days)
+                                      : cur
+                                    : [...cur, opt.days].sort((a, b) => b - a);
+                                  return { ...prev, examReminderDays: next };
+                                })
+                              }
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   <div className="settings-row stacked">
                     <div className="settings-row-text">
-                      <span className="settings-row-title">
-                        {NATIVE_APP ? "הרשאת התראות" : "הרשאת דפדפן"}
-                      </span>
+                      <span className="settings-row-title">הרשאת דפדפן</span>
                       <span className="settings-row-sub">
                         {notifPerm === "granted"
-                          ? NATIVE_APP
-                            ? "מאושרת — התראות פעילות גם כשהאפליקציה סגורה"
-                            : "מאושרת — התראות דפדפן פעילות"
+                          ? "מאושרת — התראות דפדפן פעילות"
                           : notifPerm === "denied"
-                          ? NATIVE_APP
-                            ? "חסומה — אפשר להפעיל בהגדרות האנדרואיד ← אפליקציות ← techniwhen"
-                            : "חסומה בדפדפן — יוצגו התראות בתוך האפליקציה"
+                          ? "חסומה בדפדפן — יוצגו התראות בתוך האפליקציה"
                           : "אשר התראות כדי לקבל עדכונים גם כשהאפליקציה ברקע"}
                       </span>
                     </div>
@@ -718,8 +767,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 </div>
               </div>
 
-              {/* 6. Install App (Chrome & Firefox) — not needed inside the Android APK */}
-              {!NATIVE_APP && (
+              {/* 6. Install App (Chrome & Firefox) */}
               <div className="settings-group">
                 <div className="settings-group-title">
                   התקנת אפליקציה (Chrome &amp; Firefox)
@@ -759,7 +807,6 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                   </div>
                 </div>
               </div>
-              )}
 
               {/* 7. Privacy & Right to Deletion */}
               <div className="settings-group">

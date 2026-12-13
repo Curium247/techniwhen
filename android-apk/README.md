@@ -17,10 +17,20 @@ same rules** as the web app (same parser, filters, merging and notification logi
 
 ## Build
 
+### Linux / macOS (`build.sh`)
+
 ```bash
 sudo apt-get install aapt dalvik-exchange zipalign apksigner android-sdk-platform-23
 # any API 26+ framework jar for compiling Java, e.g. Robolectric's android-all (Maven Central)
 ANDROID_API_JAR=/path/to/android-all-14-robolectric-10818077.jar ./android-apk/build.sh
+```
+
+### Windows (`build-windows.ps1`)
+
+Supports building both side-by-side app styles (`-Style studio` -> `com.techniwhen.studio` / `techniwhen-v3.0.0-studio.apk`, or `-Style classic` -> `com.techniwhen.app` / `techniwhen-v3.0.0.apk`) with `aapt2`, `javac`, `d8`, pure-Python 4-byte `zipalign.py`, and `apksigner`:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File .\android-apk\build-windows.ps1 -Style studio
 ```
 
 Output: `android-apk/build/techniwhen-<version>.apk`. A local signing key

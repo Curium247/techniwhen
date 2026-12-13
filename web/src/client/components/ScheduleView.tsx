@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { DaySchedule, ScheduleBlock } from "../../shared/types";
+import { DaySchedule, ScheduleBlock, StudyTask } from "../../shared/types";
 import { formatHoursRangeHe } from "../../shared/scheduleEngine";
-import { CalendarIcon } from "./Icons";
-import { subjectStyle } from "../lib/subjectColors";
+import { downloadIcsFile, generateWeekScheduleIcs } from "../../shared/icsExport";
+import { getSubjectMarkerVar } from "../lib/themes";
+import { CalendarExportIcon, ChecklistIcon } from "./Icons";
+import { LiveNowCard } from "./LiveNowCard";
+import { EmptyIllustration, WavyRule } from "./SketchIllustrations";
 
 interface ScheduleViewProps {
   currentWeek: DaySchedule[];
@@ -12,6 +15,8 @@ interface ScheduleViewProps {
   selectedDayIndex: number;
   onSelectDayIndex: (idx: number) => void;
   lastUpdated: string;
+  className?: string;
+  tasks?: StudyTask[];
   onSelectBlock: (block: ScheduleBlock, dayName: string) => void;
 }
 
@@ -34,6 +39,15 @@ function formatCompactList(text: string, sep: string, maxItems = 2): string {
   return `${parts.slice(0, maxItems).join(sep)} +${parts.length - maxItems}`;
 }
 
+function getBlockMarkerVar(block: ScheduleBlock): string {
+  if (block.changeType === "cancellation") return "var(--sem-cancel)";
+  if (block.changeType === "substitution") return "var(--sem-sub)";
+  if (block.changeType === "exam") return "var(--sem-exam)";
+  if (block.changeType === "event") return "var(--sem-event)";
+  if (block.changeType === "remote") return "var(--sem-remote)";
+  return getSubjectMarkerVar(block.baseSubject || block.subject);
+}
+
 export const ScheduleView: React.FC<ScheduleViewProps> = ({
   currentWeek,
   nextWeek,
@@ -42,6 +56,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   selectedDayIndex,
   onSelectDayIndex,
   lastUpdated,
+  className = "",
+  tasks = [],
   onSelectBlock,
 }) => {
   const [layoutMode, setLayoutMode] = useState<"daily" | "weekly">("daily");
@@ -50,6 +66,39 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const days = weekMode === "current" ? currentWeek : nextWeek;
   const activeDay =
     days.find((d) => d.dayIndex === selectedDayIndex) ?? days[0] ?? null;
+
+  const todayDay = useMemo(() => {
+    return currentWeek.find((d) => d.isoDate === todayIso) ?? null;
+  }, [currentWeek, todayIso]);
+
+  const tomorrowDay = useMemo(() => {
+    const allDays = [...currentWeek, ...nextWeek];
+    return (
+      allDays.find(
+        (d) =>
+          d.isoDate > todayIso &&
+          d.blocks.some((b) => b.changeType !== "cancellation")
+      ) ?? null
+    );
+  }, [currentWeek, nextWeek, todayIso]);
+
+  const openTaskCountBySubject = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const t of tasks) {
+      if (t.done || t.targetKind !== "subject") continue;
+      map.set(t.targetKey, (map.get(t.targetKey) ?? 0) + 1);
+    }
+    return map;
+  }, [tasks]);
+
+  const handleExportWeekIcs = () => {
+    if (days.length === 0) return;
+    const ics = generateWeekScheduleIcs(days, className || "techniwhen");
+    downloadIcsFile(
+      ics,
+      `techniwhen-schedule-${weekMode === "current" ? "this-week" : "next-week"}.ics`,
+    );
+  };
 
   const totalPeriods = useMemo(() => {
     if (!activeDay) return 0;
@@ -65,6 +114,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   return (
     <section aria-label="מערכת שעות">
+      {weekMode === "current" && (
+        <LiveNowCard
+          todayDay={todayDay}
+          tomorrowDay={tomorrowDay}
+          onSelectBlock={onSelectBlock}
+        />
+      )}
+
       <div className="schedule-controls">
         <div className="controls-top-row">
           <div className="segmented" role="tablist" aria-label="בחירת שבוע">
@@ -88,9 +145,20 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </button>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
             {lastUpdated && (
               <span className="meta-chip tabular-nums">עודכן: {lastUpdated}</span>
+            )}
+            {days.length > 0 && (
+              <button
+                type="button"
+                className="meta-action-chip"
+                onClick={handleExportWeekIcs}
+                title="ייצא מערכת שבועית ליומן Google / Apple (.ics)"
+              >
+                <CalendarExportIcon size={13} />
+                <span>.ics</span>
+              </button>
             )}
             <div className="segmented desktop-only" role="tablist" aria-label="תצוגה">
               <button
@@ -111,7 +179,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
         </div>
 
-        {/* Crisp Day Selector Pills (always on mobile, and in daily mode on desktop) */}
+        {/* Crisp Sketchbook Day Selector Pills */}
         {layoutMode === "daily" && (
           <div className="day-strip" role="tablist" aria-label="ימי השבוע">
             {[0, 1, 2, 3, 4, 5].map((idx) => {
@@ -124,9 +192,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   key={idx}
                   role="tab"
                   aria-selected={isSelected}
-                  className={`day-pill ${isSelected ? "active" : ""} ${
+                  className={`day-pill sk-pop-in ${isSelected ? "active" : ""} ${
                     isToday ? "today" : ""
                   }`}
+                  style={{ "--stagger": idx } as React.CSSProperties}
                   onClick={() => onSelectDayIndex(idx)}
                 >
                   <span className="day-pill-letter">{DAY_LETTERS[idx]}</span>
@@ -146,6 +215,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             })}
           </div>
         )}
+      </div>
+
+      <div className="sk-divider-wrap">
+        <WavyRule />
       </div>
 
       {/* Desktop Weekly Grid View */}
@@ -197,7 +270,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       type="button"
                       key={block.id}
                       className={`weekly-mini-card type-${block.changeType}`}
-                      style={subjectStyle(block.subject)}
+                      style={
+                        { "--subj": getBlockMarkerVar(block) } as React.CSSProperties
+                      }
                       onClick={() => onSelectBlock(block, day.dayName)}
                     >
                       <span className="weekly-mini-time tabular-nums">
@@ -225,12 +300,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           ))}
         </div>
       ) : (
-        /* Clean Daily Timeline View */
+        /* Sketchbook Daily Timeline View */
         activeDay && (
-          <>
+          <div key={`${weekMode}-${activeDay.dayIndex}`} className="sk-view-enter">
             <div className="day-heading-row">
               <h2 className="day-heading">
-                <span>
+                <span className="sk-highlight">
                   {activeDay.dayName} • {activeDay.dateShort}
                 </span>
                 {activeDay.holiday && (
@@ -243,9 +318,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </div>
 
             {activeDay.blocks.length === 0 ? (
-              <div className="empty-state">
-                <div className="empty-icon">
-                  <CalendarIcon size={22} />
+              <div className="empty-state sk-dashed-box">
+                <div className="empty-illustration-wrap">
+                  <EmptyIllustration kind="schedule" size={150} />
                 </div>
                 <div className="empty-title">אין שיעורים ביום זה</div>
                 <div className="empty-sub">
@@ -256,7 +331,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </div>
             ) : (
               <div className="lesson-list">
-                {activeDay.blocks.map((block) => {
+                {activeDay.blocks.map((block, index) => {
                   const isCancellation = block.changeType === "cancellation";
                   const isSubstitution = block.changeType === "substitution";
                   const hoursRange = formatHoursRangeHe(
@@ -287,8 +362,15 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     <button
                       type="button"
                       key={block.id}
-                      className={`lesson-card type-${block.changeType}`}
-                      style={subjectStyle(block.subject)}
+                      className={`lesson-card type-${block.changeType} sk-pop-in${
+                        isCancellation ? " sk-card--striped" : ""
+                      }`}
+                      style={
+                        {
+                          "--subj": getBlockMarkerVar(block),
+                          "--stagger": index,
+                        } as React.CSSProperties
+                      }
                       onClick={() => onSelectBlock(block, activeDay.dayName)}
                     >
                       <div className="lesson-time-col tabular-nums">
@@ -313,11 +395,23 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                           >
                             {isCancellation ? "שיעור מבוטל" : block.subject}
                           </span>
-                          {block.changeType !== "none" && block.changeBadgeHe && (
-                            <span className={`status-pill ${block.changeType}`}>
-                              {block.changeBadgeHe}
-                            </span>
-                          )}
+                          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                            {block.changeType !== "none" && block.changeBadgeHe && (
+                              <span className={`status-pill ${block.changeType}`}>
+                                {block.changeBadgeHe}
+                              </span>
+                            )}
+                            {!isCancellation &&
+                              (openTaskCountBySubject.get(block.baseSubject) ?? 0) > 0 && (
+                                <span
+                                  className="task-mini-chip"
+                                  title="משימות פתוחות למקצוע זה"
+                                >
+                                  <ChecklistIcon size={12} />
+                                  {openTaskCountBySubject.get(block.baseSubject)}
+                                </span>
+                              )}
+                          </div>
                         </div>
 
                         {subtitleParts.length > 0 && (
@@ -338,7 +432,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 })}
               </div>
             )}
-          </>
+          </div>
         )
       )}
     </section>

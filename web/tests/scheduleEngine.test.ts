@@ -13,6 +13,7 @@ import {
   filterExams,
   formatHoursRangeHe,
   getExamClassScope,
+  getLiveLessonState,
   getNextSyncInfo,
   parseClassesList,
   parseClassToken,
@@ -40,6 +41,7 @@ import {
   parseExamsList,
   parseScheduleTable,
 } from '../src/worker/parser';
+import { generateExamsIcs, generateWeekScheduleIcs } from '../src/shared/icsExport';
 
 function makeRawDay(cells: RawDaySchedule['cells']): RawDaySchedule {
   return {
@@ -2742,5 +2744,137 @@ describe('Background sync window & resume catch-up (v2.6.0)', () => {
 
     // Last synced at 19:00, resumed at 20:30 (still before 22:00 slot) -> stay quiet
     expect(shouldCatchUpOnResume(last1900, new Date(2026, 10, 30, 20, 30, 0))).toBe(false);
+  });
+});
+
+describe('v3.0.0 Live Now & Next Lesson + ICS Calendar Export', () => {
+  it('computes before_day, in_lesson, break, after_day, and day_off while skipping cancellations', () => {
+    const rawDay = makeRawDay([
+      {
+        hour: 1,
+        lessons: [],
+        changes: [
+          {
+            type: 'cancellation',
+            rawText: 'ביטול היסטוריה, כהן דנה',
+            hour: 1,
+            dayIndex: 0,
+            subject: 'היסטוריה',
+            teacher: 'כהן דנה',
+          },
+        ],
+        baselineLessons: [
+          { subject: 'היסטוריה', teacher: 'כהן דנה', room: '40 יב-2', hour: 1, dayIndex: 0 },
+        ],
+      },
+      {
+        hour: 2,
+        lessons: [{ subject: 'אנגלית-5 יח"ל', teacher: 'לוי יואב', room: '40 יב-2', hour: 2, dayIndex: 0 }],
+        changes: [],
+        baselineLessons: [],
+      },
+      {
+        hour: 3,
+        lessons: [{ subject: 'מתמטיקה-5 יח"ל', teacher: 'ברק מיכל', room: '52', hour: 3, dayIndex: 0 }],
+        changes: [],
+        baselineLessons: [],
+      },
+    ]);
+    const day = processDaySchedule(rawDay, DEFAULT_BELL_SCHEDULE, {
+      showZeroHour: false,
+      subjectFilters: DEFAULT_SUBJECT_FILTERS,
+    });
+
+    // Hour 1 (08:10-08:55) is cancelled -> day actually starts at Hour 2 (08:55)!
+    const before = getLiveLessonState(day, new Date(2026, 11, 13, 8, 20, 0));
+    expect(before.status).toBe('before_day');
+    expect(before.dayStartTime).toBe('08:55');
+    expect(before.dayEndTime).toBe('10:40');
+    expect(before.nextBlock?.subject).toBe('אנגלית-5 יח"ל');
+    expect(before.minutesUntilNext).toBe(35);
+
+    // During Hour 2 (09:15) -> in_lesson with progress & nextBlock = Math
+    const inLesson = getLiveLessonState(day, new Date(2026, 11, 13, 9, 15, 0));
+    expect(inLesson.status).toBe('in_lesson');
+    expect(inLesson.currentBlock?.subject).toBe('אנגלית-5 יח"ל');
+    expect(inLesson.nextBlock?.subject).toBe('מתמטיקה-5 יח"ל');
+    expect(inLesson.minutesRemaining).toBe(25);
+    expect(inLesson.progressPercent).toBeGreaterThan(40);
+
+    // During break (09:47, between 09:40 and 09:55) -> break
+    const onBreak = getLiveLessonState(day, new Date(2026, 11, 13, 9, 47, 0));
+    expect(onBreak.status).toBe('break');
+    expect(onBreak.nextBlock?.subject).toBe('מתמטיקה-5 יח"ל');
+    expect(onBreak.minutesUntilNext).toBe(8);
+
+    // After day (11:00) -> after_day
+    const after = getLiveLessonState(day, new Date(2026, 11, 13, 11, 0, 0));
+    expect(after.status).toBe('after_day');
+    expect(after.progressPercent).toBe(100);
+
+    // Null day -> day_off
+    expect(getLiveLessonState(null, new Date(2026, 11, 13, 10, 0, 0)).status).toBe('day_off');
+  });
+
+  it('generates RFC-5545 .ics calendars for exams (with VALARM) and weekly schedule (skipping cancellations)', () => {
+    const exams: ExamItem[] = [
+      {
+        id: 'ex-ics-1',
+        date: '22.12.2026',
+        isoDate: '2026-12-22',
+        dayOfWeek: 'יום שלישי',
+        title: 'מבחן במתמטיקה שכבה יב',
+        subject: 'מתמטיקה',
+        inferredSubject: 'מתמטיקה-5 יח"ל',
+        startHour: 5,
+        endHour: 6,
+        startTime: '11:30',
+        endTime: '13:00',
+        classes: "יב'- 2",
+        teacherGroup: 'ברק מיכל',
+        room: '52 הקבצה יב-1',
+        rawText: '',
+      },
+    ];
+    const examIcs = generateExamsIcs(exams, "יב' - 2", new Date('2026-12-13T10:00:00Z'));
+    expect(examIcs).toContain('BEGIN:VCALENDAR');
+    expect(examIcs).toContain('DTSTART;TZID=Asia/Jerusalem:20261222T113000');
+    expect(examIcs).toContain('DTEND;TZID=Asia/Jerusalem:20261222T130000');
+    expect(examIcs).toContain('SUMMARY:מבחן: מתמטיקה-5 יח"ל');
+    expect(examIcs).toContain('LOCATION:52 הקבצה יב-1');
+    expect(examIcs).toContain('BEGIN:VALARM');
+    expect(examIcs).toContain('TRIGGER:-P1D');
+    expect(examIcs).toContain('END:VCALENDAR');
+
+    const rawDay = makeRawDay([
+      {
+        hour: 1,
+        lessons: [{ subject: 'פיסיקה-5 יח"ל', teacher: 'כהן דנה', room: '41', hour: 1, dayIndex: 0 }],
+        changes: [],
+        baselineLessons: [],
+      },
+      {
+        hour: 2,
+        lessons: [],
+        changes: [
+          {
+            type: 'cancellation',
+            rawText: 'ביטול היסטוריה, לוי יואב',
+            hour: 2,
+            dayIndex: 0,
+            subject: 'היסטוריה',
+            teacher: 'לוי יואב',
+          },
+        ],
+        baselineLessons: [],
+      },
+    ]);
+    const processed = processDaySchedule(rawDay, DEFAULT_BELL_SCHEDULE, {
+      showZeroHour: false,
+      subjectFilters: DEFAULT_SUBJECT_FILTERS,
+    });
+    const weekIcs = generateWeekScheduleIcs([processed], "יב' - 2", new Date('2026-12-13T10:00:00Z'));
+    expect(weekIcs).toContain('SUMMARY:פיסיקה-5 יח"ל');
+    expect(weekIcs).not.toContain('היסטוריה');
   });
 });

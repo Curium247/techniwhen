@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_SUBJECT_FILTERS,
   DEFAULT_USER_SETTINGS,
+  NotificationHistoryItem,
+  StudyTask,
+  StudyTaskTargetKind,
+  ThemeId,
   UserSettings,
 } from "../shared/types";
 import {
@@ -14,10 +18,16 @@ import {
 import {
   applyLargeTextToDocument,
   applyThemeToDocument,
+  applyUiStyleToDocument,
   clearAllLocalData,
+  loadNotificationHistory,
   loadSettings,
+  loadStudyTasks,
+  saveNotificationHistory,
   saveSettings,
+  saveStudyTasks,
 } from "./lib/storage";
+import { THEME_BY_ID } from "./lib/themes";
 import { deleteMyDataFromPython } from "./lib/pushClient";
 import { ToastMessage } from "./lib/notifications";
 import {
@@ -30,13 +40,19 @@ import { usePwaInstall } from "./hooks/usePwaInstall";
 import { ScheduleView } from "./components/ScheduleView";
 import { ChangesView } from "./components/ChangesView";
 import { ExamsView } from "./components/ExamsView";
+import { TasksView } from "./components/TasksView";
 import { EventsView } from "./components/EventsView";
 import { DetailItem, DetailSheet } from "./components/DetailSheet";
 import { SettingsSheet } from "./components/SettingsSheet";
 import { InstallGuideModal } from "./components/InstallGuideModal";
+import { QuickSearchModal, QuickSearchResult } from "./components/QuickSearchModal";
+import { NotificationCenterSheet } from "./components/NotificationCenterSheet";
+import { EmptyIllustration, SketchyFilterSvg } from "./components/SketchIllustrations";
 import {
+  BellIcon,
   CalendarIcon,
   ChangesIcon,
+  ChecklistIcon,
   ChevronDownIcon,
   CloseIcon,
   DownloadIcon,
@@ -44,17 +60,33 @@ import {
   ExamsIcon,
   PlaneIcon,
   RefreshIcon,
+  SearchIcon,
   SettingsIcon,
   WifiOffIcon,
 } from "./components/Icons";
 
-type TabId = "schedule" | "changes" | "exams" | "events";
+type TabId = "schedule" | "changes" | "exams" | "tasks" | "events";
+
+const QUICK_THEME_CYCLE: ThemeId[] = [
+  "notebook",
+  "watercolor",
+  "chalkboard",
+  "blueprint",
+  "neon",
+  "oled",
+];
 
 function parseTabFromUrl(rawUrl: string): TabId | null {
   try {
     const u = new URL(rawUrl, window.location.origin);
     const tab = u.searchParams.get("tab");
-    if (tab === "schedule" || tab === "changes" || tab === "exams" || tab === "events") {
+    if (
+      tab === "schedule" ||
+      tab === "changes" ||
+      tab === "exams" ||
+      tab === "tasks" ||
+      tab === "events"
+    ) {
       return tab;
     }
   } catch {
@@ -79,12 +111,19 @@ export const App: React.FC = () => {
   const [weekMode, setWeekMode] = useState<"current" | "next">("current");
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(getInitialDayIndex);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [notifCenterOpen, setNotifCenterOpen] = useState(false);
   const [detail, setDetail] = useState<DetailItem | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isDeletingData, setIsDeletingData] = useState(false);
+  const [tasks, setTasks] = useState<StudyTask[]>(() => loadStudyTasks());
+  const [notifHistory, setNotifHistory] = useState<NotificationHistoryItem[]>(() =>
+    loadNotificationHistory(),
+  );
 
   const pushToast = useCallback((msg: ToastMessage) => {
     setToasts((prev) => [...prev.slice(-2), msg]);
+    setNotifHistory(loadNotificationHistory());
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== msg.id));
     }, 4500);
@@ -98,7 +137,7 @@ export const App: React.FC = () => {
         return next;
       });
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -106,8 +145,24 @@ export const App: React.FC = () => {
   }, [settings.theme]);
 
   useEffect(() => {
+    applyUiStyleToDocument(settings.uiStyle);
+  }, [settings.uiStyle]);
+
+  useEffect(() => {
     applyLargeTextToDocument(settings.largeText);
   }, [settings.largeText]);
+
+  // Global Ctrl+K / Cmd+K Quick Search shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const {
     classes,
@@ -124,14 +179,12 @@ export const App: React.FC = () => {
     suppressAutoSyncOnce,
   } = useScheduleSync(settings, pushToast);
 
-  // Refresh live Python push status whenever Settings is opened
   useEffect(() => {
     if (settingsOpen) {
       void refreshPythonPushStatus();
     }
   }, [settingsOpen, refreshPythonPushStatus]);
 
-  // Support tab navigation when clicking a Web Push / OS notification
   useEffect(() => {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const onSwMessage = (event: MessageEvent) => {
@@ -148,24 +201,46 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Android: open the right tab when a notification is tapped
+  // Android APK: open the right tab when a native notification is tapped
   useEffect(() => {
     return registerNativeNavigation((tab) => {
       const target = parseTabFromUrl(`/?tab=${encodeURIComponent(tab)}`);
       if (target) {
         setDetail(null);
         setSettingsOpen(false);
+        setSearchOpen(false);
+        setNotifCenterOpen(false);
         setActiveTab(target);
       }
     });
   }, []);
 
-  // Android hardware back button: close sheets first, then return to the schedule tab
-  const backStateRef = React.useRef({ detail, settingsOpen, activeTab });
-  backStateRef.current = { detail, settingsOpen, activeTab };
+  // Android APK: hardware back button closes open sheets/modals before navigating home
+  const backStateRef = React.useRef({
+    detail,
+    settingsOpen,
+    searchOpen,
+    notifCenterOpen,
+    activeTab,
+  });
+  backStateRef.current = {
+    detail,
+    settingsOpen,
+    searchOpen,
+    notifCenterOpen,
+    activeTab,
+  };
   useEffect(() => {
     return registerNativeBackHandler(() => {
       const st = backStateRef.current;
+      if (st.searchOpen) {
+        setSearchOpen(false);
+        return true;
+      }
+      if (st.notifCenterOpen) {
+        setNotifCenterOpen(false);
+        return true;
+      }
       if (st.detail) {
         setDetail(null);
         return true;
@@ -186,13 +261,12 @@ export const App: React.FC = () => {
 
   const selectedClass = useMemo(
     () => classes.all.find((c) => c.cls === settings.selectedClsId) ?? null,
-    [classes.all, settings.selectedClsId]
+    [classes.all, settings.selectedClsId],
   );
 
-  // Never render stale bundle data belonging to a previously selected class
   const activeBundle = useMemo(
     () => (bundle && bundle.cls === settings.selectedClsId ? bundle : null),
-    [bundle, settings.selectedClsId]
+    [bundle, settings.selectedClsId],
   );
 
   const selectedClassName = useMemo(() => {
@@ -213,8 +287,15 @@ export const App: React.FC = () => {
             hasLashonOlim: false,
             hasPhysics5: false,
           },
-    [activeBundle, selectedClass]
+    [activeBundle, selectedClass],
   );
+
+  const subjectOptionsForTasks = useMemo(() => {
+    const names = new Set<string>();
+    for (const s of detectedSubjects.multiUnitSubjects) names.add(s.baseSubject);
+    for (const s of detectedSubjects.otherSubjects) names.add(s.baseSubject);
+    return Array.from(names).sort((a, b) => a.localeCompare(b, "he"));
+  }, [detectedSubjects]);
 
   const currentWeek = useMemo(() => {
     if (!activeBundle) return [];
@@ -222,7 +303,7 @@ export const App: React.FC = () => {
       activeBundle.weeks.current,
       activeBundle.bellSchedule,
       settings,
-      selectedClass ?? activeBundle.className
+      selectedClass ?? activeBundle.className,
     );
   }, [activeBundle, settings, selectedClass]);
 
@@ -232,7 +313,7 @@ export const App: React.FC = () => {
       activeBundle.weeks.next,
       activeBundle.bellSchedule,
       settings,
-      selectedClass ?? activeBundle.className
+      selectedClass ?? activeBundle.className,
     );
   }, [activeBundle, settings, selectedClass]);
 
@@ -243,7 +324,7 @@ export const App: React.FC = () => {
       settings.subjectFilters,
       true,
       activeBundle,
-      selectedClass ?? activeBundle.className
+      selectedClass ?? activeBundle.className,
     );
   }, [activeBundle, settings.subjectFilters, selectedClass]);
 
@@ -253,7 +334,7 @@ export const App: React.FC = () => {
       activeBundle.exams,
       settings.subjectFilters,
       activeBundle,
-      selectedClass ?? activeBundle.className
+      selectedClass ?? activeBundle.className,
     );
   }, [activeBundle, settings.subjectFilters, selectedClass]);
 
@@ -261,13 +342,120 @@ export const App: React.FC = () => {
     if (!activeBundle) return [];
     return filterEvents(
       activeBundle.events,
-      selectedClass ?? activeBundle.className
+      selectedClass ?? activeBundle.className,
     );
   }, [activeBundle, selectedClass]);
+
+  // Task handlers (strictly local on device)
+  const handleAddTask = useCallback(
+    (input: {
+      text: string;
+      targetKind: StudyTaskTargetKind;
+      targetKey: string;
+      targetLabel: string;
+      dueDate?: string;
+    }) => {
+      setTasks((prev) => {
+        const next: StudyTask[] = [
+          {
+            id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            text: input.text,
+            done: false,
+            createdAt: new Date().toISOString(),
+            targetKind: input.targetKind,
+            targetKey: input.targetKey,
+            targetLabel: input.targetLabel,
+            dueDate: input.dueDate,
+          },
+          ...prev,
+        ];
+        saveStudyTasks(next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handleToggleTask = useCallback((id: string) => {
+    setTasks((prev) => {
+      const next = prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+      saveStudyTasks(next);
+      return next;
+    });
+  }, []);
+
+  const handleDeleteTask = useCallback((id: string) => {
+    setTasks((prev) => {
+      const next = prev.filter((t) => t.id !== id);
+      saveStudyTasks(next);
+      return next;
+    });
+  }, []);
+
+  const handleClearCompletedTasks = useCallback(() => {
+    setTasks((prev) => {
+      const next = prev.filter((t) => !t.done);
+      saveStudyTasks(next);
+      return next;
+    });
+  }, []);
+
+  // Notification Center handlers
+  const handleMarkAllNotifsRead = useCallback(() => {
+    setNotifHistory((prev) => {
+      if (!prev.some((n) => !n.read)) return prev;
+      const next = prev.map((n) => ({ ...n, read: true }));
+      saveNotificationHistory(next);
+      return next;
+    });
+  }, []);
+
+  const handleClearNotifHistory = useCallback(() => {
+    setNotifHistory([]);
+    saveNotificationHistory([]);
+  }, []);
+
+  const unreadNotifCount = useMemo(
+    () => notifHistory.filter((n) => !n.read).length,
+    [notifHistory],
+  );
+
+  const openTaskCount = useMemo(
+    () => tasks.filter((t) => !t.done).length,
+    [tasks],
+  );
+
+  const handlePickSearchResult = useCallback((res: QuickSearchResult) => {
+    if (res.kind === "lesson") {
+      setActiveTab("schedule");
+      setWeekMode(res.weekMode);
+      setSelectedDayIndex(res.dayIndex);
+      setDetail({ kind: "block", item: res.block, dayName: res.dayName });
+    } else if (res.kind === "exam") {
+      setActiveTab("exams");
+      setDetail({ kind: "exam", item: res.exam });
+    } else if (res.kind === "change") {
+      setActiveTab("changes");
+      setDetail({ kind: "change", item: res.change });
+    } else if (res.kind === "event") {
+      setActiveTab("events");
+      setDetail({ kind: "event", item: res.event });
+    } else if (res.kind === "task") {
+      setActiveTab("tasks");
+    }
+  }, []);
 
   const handleTestNotification = useCallback(() => {
     return sendSmartTestNotification();
   }, [sendSmartTestNotification]);
+
+  const handleCycleQuickTheme = useCallback(() => {
+    updateSettings((prev) => {
+      const idx = QUICK_THEME_CYCLE.indexOf(prev.theme);
+      const nextTheme = QUICK_THEME_CYCLE[(idx + 1) % QUICK_THEME_CYCLE.length];
+      return { ...prev, theme: nextTheme };
+    });
+  }, [updateSettings]);
 
   const handleDeleteAllData = useCallback(async () => {
     setIsDeletingData(true);
@@ -287,15 +475,18 @@ export const App: React.FC = () => {
         },
       };
       applyThemeToDocument(freshDefaults.theme);
+      applyUiStyleToDocument(freshDefaults.uiStyle);
       applyLargeTextToDocument(freshDefaults.largeText);
       setSettings(freshDefaults);
+      setTasks([]);
+      setNotifHistory([]);
 
       pushToast({
         id: `delete-all-data-${Date.now()}`,
         title: "כל הנתונים נמחקו בהצלחה",
         body: pyResult.offline
-          ? "הנתונים המקומיים, המטמון ומנוי הדפדפן נמחקו ואופסו לברירת המחדל."
-          : "כל הנתונים המקומיים, המטמון ורישום ההתראות ברקע נמחקו ואופסו לברירת המחדל.",
+          ? "הנתונים המקומיים, המשימות, המטמון ומנוי הדפדפן נמחקו ואופסו לברירת המחדל."
+          : "כל הנתונים המקומיים, המשימות, המטמון ורישום ההתראות ברקע נמחקו ואופסו לברירת המחדל.",
       });
     } finally {
       setIsDeletingData(false);
@@ -303,232 +494,381 @@ export const App: React.FC = () => {
   }, [pushToast, suppressAutoSyncOnce]);
 
   const showInstallBanner = !pwa.isInstalled && !pwa.bannerDismissed;
+  const activeThemeMeta = THEME_BY_ID[settings.theme] ?? THEME_BY_ID.notebook;
+
+  const navItems: Array<{
+    id: TabId;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+    badgeClass?: string;
+  }> = [
+    { id: "schedule", label: "מערכת", icon: <CalendarIcon size={19} /> },
+    {
+      id: "changes",
+      label: "שינויים",
+      icon: <ChangesIcon size={19} />,
+      badge: filteredChanges.length,
+    },
+    {
+      id: "exams",
+      label: "מבחנים",
+      icon: <ExamsIcon size={19} />,
+      badge: filteredExams.length,
+      badgeClass: "exam-badge",
+    },
+    {
+      id: "tasks",
+      label: "משימות",
+      icon: <ChecklistIcon size={19} />,
+      badge: openTaskCount,
+      badgeClass: "task-badge",
+    },
+    { id: "events", label: "אירועים", icon: <EventsIcon size={19} /> },
+  ];
 
   return (
-    <div className="app-shell">
+    <div className="app-shell has-desktop-sidebar sk-paper">
+      <SketchyFilterSvg />
+
       <a href="#main-content" className="skip-link">
         דלג לתוכן הראשי
       </a>
 
-      {/* Soft Frosted-Glass Header */}
-      <header className="app-header">
-        <div className="header-inner">
-          <div className="brand-group">
-            <span className="brand-icon" aria-hidden="true">
-              <PlaneIcon size={15} />
-            </span>
-            <span className="brand-title">techniwhen</span>
-          </div>
-
-          <div className="header-actions">
-            <button
-              type="button"
-              className="class-pill"
-              onClick={() => setSettingsOpen(true)}
-              title="החלף כיתה או פתח הגדרות"
-            >
-              <span
-                className={`sync-dot ${
-                  !isOnline ? "offline" : isSyncing ? "syncing" : "online"
-                }`}
-              />
-              <span>{selectedClassName}</span>
-              <ChevronDownIcon size={13} />
-            </button>
-
-            <button
-              type="button"
-              className={`icon-btn ${isSyncing ? "spinning" : ""}`}
-              onClick={() => void manualSync()}
-              disabled={isSyncing}
-              aria-label="סנכרן עכשיו"
-              title="סנכרן עכשיו"
-            >
-              <RefreshIcon size={15} />
-            </button>
-
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="הגדרות"
-              title="הגדרות"
-            >
-              <SettingsIcon size={17} />
-            </button>
+      {/* Sketchbook Desktop Sidebar (shown >= 900px) */}
+      <aside className="desktop-sidebar" aria-label="ניווט צדדי">
+        <div className="sidebar-brand">
+          <span
+            className={`brand-icon ${isSyncing ? "is-flying" : ""}`}
+            aria-hidden="true"
+          >
+            <PlaneIcon size={17} />
+          </span>
+          <div>
+            <div className="brand-title">
+              <span className="sk-highlight">techniwhen</span>
+            </div>
+            <div className="sidebar-version" dir="ltr">
+              v3.0 Sketchbook
+            </div>
           </div>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main id="main-content" tabIndex={-1} className="app-main">
-        {/* Offline Banner */}
-        {!isOnline && (
-          <div className="subtle-banner offline-banner" role="status">
-            <div className="subtle-banner-content">
-              <WifiOffIcon size={16} />
-              <div>
-                <div className="subtle-banner-text">מצב לא מקוון</div>
-                <div className="subtle-banner-sub">
-                  מציג מערכת שמורה מהמכשיר • יתעדכן אוטומטית כשיחזור החיבור
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        <button
+          type="button"
+          className="sidebar-search-btn"
+          onClick={() => setSearchOpen(true)}
+        >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <SearchIcon size={15} />
+            <span>חיפוש מהיר...</span>
+          </span>
+          <kbd className="sidebar-kbd" dir="ltr">
+            Ctrl K
+          </kbd>
+        </button>
 
-        {/* Dismissible Subtle PWA Install Pill */}
-        {showInstallBanner && (
-          <div className="subtle-banner">
-            <div className="subtle-banner-content">
-              <DownloadIcon size={16} />
-              <div>
-                <div className="subtle-banner-text">התקן את techniwhen כאפליקציה</div>
-                <div className="subtle-banner-sub">
-                  פתיחה מיידית במסך מלא ועבודה גם אופליין (Chrome / Firefox)
-                </div>
-              </div>
-            </div>
-            <div className="banner-actions">
-              <button
-                type="button"
-                className="pill-cta"
-                onClick={() => void pwa.triggerInstall()}
-              >
-                התקן
-              </button>
-              <button
-                type="button"
-                className="pill-ghost"
-                onClick={pwa.dismissBanner}
-                aria-label="סגור הצעת התקנה"
-              >
-                <CloseIcon size={15} />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Loading / Error / Active Tab */}
-        {isLoading && !activeBundle ? (
-          <div className="skeleton-list" aria-label="טוען מערכת שעות">
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-          </div>
-        ) : error && !activeBundle ? (
-          <div className="empty-state">
-            <div className="empty-icon">
-              <WifiOffIcon size={22} />
-            </div>
-            <div className="empty-title">לא הצלחנו לטעון את המערכת</div>
-            <div className="empty-sub">{error}</div>
+        <nav className="sidebar-nav" aria-label="ניווט ראשי שולחן עבודה">
+          {navItems.map((item) => (
             <button
+              key={item.id}
               type="button"
-              className="action-btn primary"
-              style={{ marginTop: 8 }}
-              onClick={() => void manualSync()}
+              className={`sidebar-nav-item ${activeTab === item.id ? "active" : ""}`}
+              onClick={() => setActiveTab(item.id)}
             >
-              <RefreshIcon size={15} />
-              נסה שוב
+              <span className="sidebar-nav-leading">
+                {item.icon}
+                <span>{item.label}</span>
+              </span>
+              {item.badge !== undefined && item.badge > 0 && (
+                <span className={`sidebar-badge ${item.badgeClass ?? ""}`}>
+                  {item.badge}
+                </span>
+              )}
             </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-footer">
+          <button
+            type="button"
+            className="sidebar-theme-pill"
+            onClick={handleCycleQuickTheme}
+            title="החלפה מהירה בין ערכות Sketchbook (לעוד ערכות פתח הגדרות)"
+          >
+            <span>{activeThemeMeta.label}</span>
+            <span className="sidebar-theme-dots" aria-hidden="true">
+              <span style={{ background: activeThemeMeta.swatches[0] }} />
+              <span style={{ background: activeThemeMeta.swatches[3] }} />
+              <span
+                style={{
+                  background:
+                    activeThemeMeta.markerSwatches?.[2] ?? activeThemeMeta.swatches[2],
+                }}
+              />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="sidebar-nav-item"
+            onClick={() => setNotifCenterOpen(true)}
+          >
+            <span className="sidebar-nav-leading">
+              <BellIcon size={18} />
+              <span>מרכז התראות</span>
+            </span>
+            {unreadNotifCount > 0 && (
+              <span className="sidebar-badge">{unreadNotifCount}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="sidebar-nav-item"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <span className="sidebar-nav-leading">
+              <SettingsIcon size={18} />
+              <span>הגדרות</span>
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="app-content-col">
+        {/* Notebook Sticky Header */}
+        <header className="app-header">
+          <div className="header-inner">
+            <div className="brand-group mobile-brand-only">
+              <span
+                className={`brand-icon ${isSyncing ? "is-flying" : ""}`}
+                aria-hidden="true"
+              >
+                <PlaneIcon size={16} />
+              </span>
+              <span className="brand-title">
+                <span className="sk-highlight">techniwhen</span>
+              </span>
+            </div>
+
+            <div className="header-actions">
+              <button
+                type="button"
+                className="class-pill"
+                onClick={() => setSettingsOpen(true)}
+                title="החלף כיתה או פתח הגדרות"
+              >
+                <span
+                  className={`sync-dot ${
+                    !isOnline ? "offline" : isSyncing ? "syncing" : "online"
+                  }`}
+                />
+                <span>{selectedClassName}</span>
+                <ChevronDownIcon size={13} />
+              </button>
+
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setSearchOpen(true)}
+                aria-label="חיפוש מהיר"
+                title="חיפוש מהיר (Ctrl+K)"
+              >
+                <SearchIcon size={15} />
+              </button>
+
+              <button
+                type="button"
+                className="icon-btn notif-bell-btn"
+                onClick={() => setNotifCenterOpen(true)}
+                aria-label="מרכז התראות"
+                title="מרכז התראות"
+              >
+                <BellIcon size={15} />
+                {unreadNotifCount > 0 && <span className="notif-unread-dot" />}
+              </button>
+
+              <button
+                type="button"
+                className={`icon-btn ${isSyncing ? "spinning" : ""}`}
+                onClick={() => void manualSync()}
+                disabled={isSyncing}
+                aria-label="סנכרן עכשיו"
+                title="סנכרן עכשיו"
+              >
+                <RefreshIcon size={15} />
+              </button>
+
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="הגדרות"
+                title="הגדרות"
+              >
+                <SettingsIcon size={17} />
+              </button>
+            </div>
           </div>
-        ) : (
-          <>
-            {activeTab === "schedule" && (
-              <ScheduleView
-                currentWeek={currentWeek}
-                nextWeek={nextWeek}
-                weekMode={weekMode}
-                onWeekModeChange={setWeekMode}
-                selectedDayIndex={selectedDayIndex}
-                onSelectDayIndex={setSelectedDayIndex}
-                lastUpdated={activeBundle?.lastUpdated ?? ""}
-                onSelectBlock={(item, dayName) =>
-                  setDetail({ kind: "block", item, dayName })
-                }
-              />
-            )}
+        </header>
 
-            {activeTab === "changes" && (
-              <ChangesView
-                changes={filteredChanges}
-                onSelectChange={(item) => setDetail({ kind: "change", item })}
-              />
-            )}
+        {/* Main Content */}
+        <main id="main-content" tabIndex={-1} className="app-main">
+          {/* Offline Banner */}
+          {!isOnline && (
+            <div className="subtle-banner offline-banner" role="status">
+              <div className="subtle-banner-content">
+                <WifiOffIcon size={16} />
+                <div>
+                  <div className="subtle-banner-text">מצב לא מקוון</div>
+                  <div className="subtle-banner-sub">
+                    מציג מערכת שמורה מהמכשיר • יתעדכן אוטומטית כשיחזור החיבור
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
-            {activeTab === "exams" && (
-              <ExamsView
-                exams={filteredExams}
-                className={selectedClassName}
-                onSelectExam={(item) => setDetail({ kind: "exam", item })}
-              />
-            )}
+          {/* Dismissible Subtle PWA Install Pill */}
+          {showInstallBanner && (
+            <div className="subtle-banner">
+              <div className="subtle-banner-content">
+                <DownloadIcon size={16} />
+                <div>
+                  <div className="subtle-banner-text">התקן את techniwhen כאפליקציה</div>
+                  <div className="subtle-banner-sub">
+                    פתיחה מיידית במסך מלא ועבודה גם אופליין (Chrome / Firefox)
+                  </div>
+                </div>
+              </div>
+              <div className="banner-actions">
+                <button
+                  type="button"
+                  className="pill-cta"
+                  onClick={() => void pwa.triggerInstall()}
+                >
+                  התקן
+                </button>
+                <button
+                  type="button"
+                  className="pill-ghost"
+                  onClick={pwa.dismissBanner}
+                  aria-label="סגור הצעת התקנה"
+                >
+                  <CloseIcon size={15} />
+                </button>
+              </div>
+            </div>
+          )}
 
-            {activeTab === "events" && (
-              <EventsView
-                events={filteredEvents}
-                messages={activeBundle?.messages ?? []}
-                onSelectEvent={(item) => setDetail({ kind: "event", item })}
-              />
-            )}
-          </>
-        )}
-      </main>
+          {/* Loading / Error / Active Tab */}
+          {isLoading && !activeBundle ? (
+            <div className="skeleton-list" aria-label="טוען מערכת שעות">
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+            </div>
+          ) : error && !activeBundle ? (
+            <div className="empty-state sk-dashed-box">
+              <div className="empty-illustration-wrap">
+                <EmptyIllustration kind="schedule" size={142} />
+              </div>
+              <div className="empty-title">לא הצלחנו לטעון את המערכת</div>
+              <div className="empty-sub">{error}</div>
+              <button
+                type="button"
+                className="action-btn primary"
+                style={{ marginTop: 8 }}
+                onClick={() => void manualSync()}
+              >
+                <RefreshIcon size={15} />
+                נסה שוב
+              </button>
+            </div>
+          ) : (
+            <div key={activeTab} className="sk-view-enter">
+              {activeTab === "schedule" && (
+                <ScheduleView
+                  currentWeek={currentWeek}
+                  nextWeek={nextWeek}
+                  weekMode={weekMode}
+                  onWeekModeChange={setWeekMode}
+                  selectedDayIndex={selectedDayIndex}
+                  onSelectDayIndex={setSelectedDayIndex}
+                  lastUpdated={activeBundle?.lastUpdated ?? ""}
+                  className={selectedClassName}
+                  tasks={tasks}
+                  onSelectBlock={(item, dayName) =>
+                    setDetail({ kind: "block", item, dayName })
+                  }
+                />
+              )}
 
-      {/* Translucent iOS / GNOME Bottom Navigation */}
+              {activeTab === "changes" && (
+                <ChangesView
+                  changes={filteredChanges}
+                  onSelectChange={(item) => setDetail({ kind: "change", item })}
+                />
+              )}
+
+              {activeTab === "exams" && (
+                <ExamsView
+                  exams={filteredExams}
+                  events={filteredEvents}
+                  tasks={tasks}
+                  className={selectedClassName}
+                  onSelectExam={(item) => setDetail({ kind: "exam", item })}
+                  onSelectEvent={(item) => setDetail({ kind: "event", item })}
+                />
+              )}
+
+              {activeTab === "tasks" && (
+                <TasksView
+                  tasks={tasks}
+                  exams={filteredExams}
+                  subjectOptions={subjectOptionsForTasks}
+                  onAddTask={handleAddTask}
+                  onToggleTask={handleToggleTask}
+                  onDeleteTask={handleDeleteTask}
+                  onClearCompleted={handleClearCompletedTasks}
+                />
+              )}
+
+              {activeTab === "events" && (
+                <EventsView
+                  events={filteredEvents}
+                  messages={activeBundle?.messages ?? []}
+                  onSelectEvent={(item) => setDetail({ kind: "event", item })}
+                />
+              )}
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Floating Sketchbook Bottom Navigation (mobile < 900px) */}
       <nav className="bottom-nav" aria-label="ניווט ראשי">
         <div className="bottom-nav-inner">
-          <button
-            type="button"
-            className={`nav-tab ${activeTab === "schedule" ? "active" : ""}`}
-            onClick={() => setActiveTab("schedule")}
-          >
-            <span className="nav-tab-icon-wrap">
-              <CalendarIcon size={19} />
-            </span>
-            <span>מערכת</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nav-tab ${activeTab === "changes" ? "active" : ""}`}
-            onClick={() => setActiveTab("changes")}
-          >
-            <span className="nav-tab-icon-wrap">
-              <ChangesIcon size={19} />
-              {filteredChanges.length > 0 && (
-                <span className="nav-badge">{filteredChanges.length}</span>
-              )}
-            </span>
-            <span>שינויים</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nav-tab ${activeTab === "exams" ? "active" : ""}`}
-            onClick={() => setActiveTab("exams")}
-          >
-            <span className="nav-tab-icon-wrap">
-              <ExamsIcon size={19} />
-              {filteredExams.length > 0 && (
-                <span className="nav-badge exam-badge">{filteredExams.length}</span>
-              )}
-            </span>
-            <span>מבחנים</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nav-tab ${activeTab === "events" ? "active" : ""}`}
-            onClick={() => setActiveTab("events")}
-          >
-            <span className="nav-tab-icon-wrap">
-              <EventsIcon size={19} />
-            </span>
-            <span>אירועים</span>
-          </button>
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-tab ${activeTab === item.id ? "active" : ""}`}
+              onClick={() => setActiveTab(item.id)}
+            >
+              <span className="nav-tab-icon-wrap">
+                {item.icon}
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className={`nav-badge ${item.badgeClass ?? ""}`}>
+                    {item.badge}
+                  </span>
+                )}
+              </span>
+              <span>{item.label}</span>
+            </button>
+          ))}
         </div>
       </nav>
 
@@ -536,6 +876,10 @@ export const App: React.FC = () => {
       <DetailSheet
         detail={detail}
         selectedClassName={selectedClassName}
+        tasks={tasks}
+        onAddTask={handleAddTask}
+        onToggleTask={handleToggleTask}
+        onDeleteTask={handleDeleteTask}
         onClose={() => setDetail(null)}
       />
 
@@ -556,6 +900,26 @@ export const App: React.FC = () => {
         onSendTestNotification={handleTestNotification}
         onDeleteAllData={handleDeleteAllData}
         pwa={pwa}
+      />
+
+      <QuickSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        currentWeek={currentWeek}
+        nextWeek={nextWeek}
+        exams={filteredExams}
+        changes={filteredChanges}
+        events={filteredEvents}
+        tasks={tasks}
+        onPickResult={handlePickSearchResult}
+      />
+
+      <NotificationCenterSheet
+        open={notifCenterOpen}
+        items={notifHistory}
+        onClose={() => setNotifCenterOpen(false)}
+        onMarkAllRead={handleMarkAllNotifsRead}
+        onClearHistory={handleClearNotifHistory}
       />
 
       <InstallGuideModal
