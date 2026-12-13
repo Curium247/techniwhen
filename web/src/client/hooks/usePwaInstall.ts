@@ -49,6 +49,8 @@ function detectBrowser(): BrowserKind {
 
 function checkIsStandalone(): boolean {
   if (typeof window === "undefined") return false;
+  // Running inside the Android APK counts as installed
+  if (window.TechniNative) return true;
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     (window.navigator as Navigator & { standalone?: boolean }).standalone === true

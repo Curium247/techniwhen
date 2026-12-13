@@ -1,20 +1,6 @@
 import type { ClassesApiResponse, ScheduleBundle } from '../shared/types';
-import {
-  buildTeacherSubjectMap,
-  doesExamMatchClass,
-  inferExamSubject,
-  isPhysics5OnlyClass,
-} from '../shared/scheduleEngine';
-import { CLASSES_RESPONSE, findClassById } from './classes';
-import {
-  attachBaselineLessons,
-  parseChangesList,
-  parseClassOptions,
-  parseEventsList,
-  parseExamsList,
-  parseMessagesList,
-  parseScheduleTable,
-} from './parser';
+import { CLASSES_RESPONSE } from './classes';
+import { buildClassesResponseFromHtml, buildLiveScheduleBundle } from './bundleBuilder';
 import { buildFallbackSeedBundle } from './seedData';
 
 export interface Env {
@@ -74,77 +60,8 @@ async function fetchShahafTab(
   return res.text();
 }
 
-async function fetchLiveScheduleBundle(clsId: number): Promise<ScheduleBundle> {
-  const [
-    changesTableCurrHtml,
-    changesTableNextHtml,
-    timetableHtml,
-    changesHtml,
-    examsHtml,
-    eventsHtml,
-    messagesHtml,
-  ] = await Promise.all([
-    fetchShahafTab('changestable', clsId),
-    fetchShahafTab('changestable', clsId, 1),
-    fetchShahafTab('timetable', clsId),
-    fetchShahafTab('changes', clsId),
-    fetchShahafTab('exams', clsId),
-    fetchShahafTab('events', clsId),
-    fetchShahafTab('messages', clsId),
-  ]);
-
-  const currentGrid = parseScheduleTable(changesTableCurrHtml);
-  const nextGrid = parseScheduleTable(changesTableNextHtml);
-  const baselineGrid = parseScheduleTable(timetableHtml);
-
-  const bellSchedule = currentGrid.bellSchedule;
-  const currentWithBaseline = attachBaselineLessons(
-    currentGrid.days,
-    baselineGrid.days,
-  );
-  const nextWithBaseline = attachBaselineLessons(
-    nextGrid.days,
-    baselineGrid.days,
-  );
-
-  const parsedClasses = parseClassOptions(changesTableCurrHtml);
-  const clsInfo =
-    parsedClasses.find((c) => c.cls === clsId) ?? findClassById(clsId);
-
-  const allWeeks = [...currentWithBaseline, ...nextWithBaseline];
-  const teacherMap = buildTeacherSubjectMap(allWeeks);
-  const physics5Only = isPhysics5OnlyClass(allWeeks);
-  const changes = parseChangesList(changesHtml, bellSchedule, allWeeks);
-  const exams = parseExamsList(examsHtml, bellSchedule, clsInfo)
-    .filter((exam) => doesExamMatchClass(exam, clsInfo, teacherMap))
-    .map((exam) => ({
-      ...exam,
-      inferredSubject: inferExamSubject(
-        exam.title,
-        exam.teacherGroup,
-        teacherMap,
-        physics5Only,
-      ),
-    }));
-  const events = parseEventsList(eventsHtml, bellSchedule, clsInfo);
-  const messages = parseMessagesList(messagesHtml);
-
-  return {
-    cls: clsId,
-    className: clsInfo?.displayName ?? `כיתה ${clsId}`,
-    lastUpdated: currentGrid.lastUpdated || nextGrid.lastUpdated,
-    fetchedAt: new Date().toISOString(),
-    source: 'live',
-    bellSchedule,
-    weeks: {
-      current: currentWithBaseline,
-      next: nextWithBaseline,
-    },
-    changes,
-    exams,
-    events,
-    messages,
-  };
+function fetchLiveScheduleBundle(clsId: number): Promise<ScheduleBundle> {
+  return buildLiveScheduleBundle(clsId, fetchShahafTab);
 }
 
 function getEdgeCache(): Cache {
@@ -168,16 +85,7 @@ async function handleClassesRequest(
   let payload: ClassesApiResponse = CLASSES_RESPONSE;
   try {
     const html = await fetchShahafTab('changestable', 24);
-    const liveClasses = parseClassOptions(html);
-    if (liveClasses.length >= 20) {
-      const grades9To12 = liveClasses.filter((c) => !c.isCollege);
-      const collegeGrades13To14 = liveClasses.filter((c) => c.isCollege);
-      payload = {
-        grades9To12,
-        collegeGrades13To14,
-        all: liveClasses,
-      };
-    }
+    payload = buildClassesResponseFromHtml(html);
   } catch {
     // Fallback cleanly to static mapped classes
     payload = CLASSES_RESPONSE;

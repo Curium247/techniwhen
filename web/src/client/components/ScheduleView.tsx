@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { DaySchedule, ScheduleBlock } from "../../shared/types";
 import { formatHoursRangeHe } from "../../shared/scheduleEngine";
 import { CalendarIcon } from "./Icons";
+import { subjectStyle } from "../lib/subjectColors";
 
 interface ScheduleViewProps {
   currentWeek: DaySchedule[];
@@ -196,6 +197,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       type="button"
                       key={block.id}
                       className={`weekly-mini-card type-${block.changeType}`}
+                      style={subjectStyle(block.subject)}
                       onClick={() => onSelectBlock(block, day.dayName)}
                     >
                       <span className="weekly-mini-time tabular-nums">
@@ -286,6 +288,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       type="button"
                       key={block.id}
                       className={`lesson-card type-${block.changeType}`}
+                      style={subjectStyle(block.subject)}
                       onClick={() => onSelectBlock(block, activeDay.dayName)}
                     >
                       <div className="lesson-time-col tabular-nums">

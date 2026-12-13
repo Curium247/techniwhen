@@ -2,13 +2,23 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-2.5.0-blue?style=flat-square)
+![Version](https://img.shields.io/badge/version-3.0.0-blue?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 ![Platform](https://img.shields.io/badge/PWA-Cloudflare%20Workers%20%2B%20React-orange?style=flat-square)
-![Android](https://img.shields.io/badge/Legacy%20Android-Kotlin%20%2B%20Compose-3DDC84?style=flat-square)
+![Android](https://img.shields.io/badge/Android%20APK-v3.0.0-3DDC84?style=flat-square)
 
 **מערכת שעות, שינויים בזמן אמת ולוח מבחנים לטכני חיל האוויר חיפה**  
 **Timetable, live schedule changes, and exam calendar PWA for Techni Air Force Haifa**
+
+
+### ⬇️ הורדה / Download
+
+| אפליקציה / App | גרסה / Version | קישור / Link |
+|---|---|---|
+| 🌐 **Web app (PWA)** — Chrome, Edge, Firefox, Safari | **v3.0.0** | Cloudflare Workers · installable from the browser |
+| 🤖 **Android app (APK)** — Android 8.0+ | **v3.0.0** | [**techniwhen-v3.0.0.apk**](https://github.com/Curium247/techniwhen/releases/download/v3.0.0/techniwhen-v3.0.0.apk) |
+
+<img src="docs/screenshots/v3-ui-preview.png" alt="techniwhen v3 — hand-drawn UI (notebook, changes, chalkboard and neon-night themes)" width="100%" />
 
 </div>
 
@@ -21,8 +31,12 @@
 
 **techniwhen** היא אפליקציית רשת מתקדמת (**PWA**) המותאמת לנייד ולדסקטופ, המציגה בצורה נקייה, מהירה ונוחה את מערכת השעות, ביטולי השיעורים, החלפות המורים, האירועים ולוח המבחנים מפורטל בית הספר (`techni.shahaf.site`).
 
-### יכולות עיקריות (v2.5.0)
-- **ממשק RTL נקי בסגנון GNOME / iOS** עם תמיכה בערכת נושא בהירה, כהה וערכות Catppuccin.
+### מה חדש ב-v3.0.0
+- **אפליקציית אנדרואיד חדשה (APK)** שמריצה בדיוק את אותם חוקים כמו אפליקציית הרשת, כולל **ריצה ברקע** גם כשהאפליקציה סגורה (כל 30 דקות בין `06:00–17:00` ובשעה `22:00`) והתראות אנדרואיד על ביטולים, החלפות ומבחנים קרובים.
+- **עיצוב חדש בסגנון "מצויר ביד"**: גופני כתב יד בעברית, קווי דיו, מדבקות וצבע מרקר לכל מקצוע, ו-6 ערכות נושא צבעוניות (מחברת, צבעי מים, לוח גיר, שרטוט, לילה צבעוני, שחור OLED).
+
+### יכולות עיקריות
+- **ממשק RTL צבעוני בסגנון מצויר ביד** עם 6 ערכות נושא בהירות וכהות.
 - **בחירת כיתה (ט'–יב') וסינון אישי**: בחירת רמת יח"ל לכל מקצוע, ומתגים ייעודיים ל`לשון עולים` ול`פיזיקה 5 יח"ל`.
 - **מיזוג שיעורים ושינויים רצופים**: שיעורים זהים ושינויים רצופים מתמזגים אוטומטית לכרטיסייה אחת עם טווח שעות מלא.
 - **החלפה מלאה של שינויים במערכת**: ביטולים והחלפות מורים מחליפים את כרטיסיית השיעור המקורית במקום, כולל הצגת שם המקצוע בהחלפות והסתרתו בביטולים.
@@ -37,20 +51,26 @@
 
 **techniwhen** is an installable Progressive Web App (**PWA**) backed by a stateless **Cloudflare Worker** that fetches, parses, and serves school timetables, live cancellations/substitutions, events, and exams from `techni.shahaf.site`.
 
+Available as a **web app (PWA)** and as a native **Android app (APK)**. Both are **v3.0.0** and share one schedule engine, so they follow exactly the same rules.
+
+### New in v3.0.0
+- **Android app (`android-apk/`)**: native APK that parses the school site on the device and keeps running in the **background** (JobScheduler, every 30 min `06:00–17:00` + `22:00`), with Android notifications for cancellations, substitutions and upcoming exams.
+- **Hand-drawn "Sketchbook" redesign**: bundled Hebrew handwriting fonts, ink outlines, wobbly corners, washi tape, a marker color per subject, and 6 colorful themes (Notebook, Watercolor, Chalkboard, Blueprint, Neon Night, OLED).
+
 ### Features
-- **Clean RTL Interface**: GNOME / iOS-inspired layout with light, dark, and Catppuccin themes.
+- **Colorful hand-drawn RTL interface** with 6 light and dark themes.
 - **Per-Subject Filtering**: Custom יח"ל level picker per subject, `לשון עולים` and `פיזיקה 5 יח"ל` toggles, homeroom-split group teacher filtering, and always-visible school-wide events.
 - **Smart Schedule Compression**: Automatically merges consecutive identical lessons and consecutive changes into single cards.
 - **In-Place Changes**: Cancellations and substitutions replace the affected lesson directly (showing subject on substitutions, hiding it on cancellations).
 - **Strict Class-Only Exams**: Filters out other classes' exams, shows only your class's room row, and marks class-agnostic exams with `"לכל הכיתות"`.
 - **Offline-First & Battery-Friendly**: Background sync every 30 minutes (`06:00–17:00` + `22:00`), Service Worker asset caching, and `localStorage` schedule cache.
-- **Legacy Android App (`v1.0.0`)**: Native Kotlin + Jetpack Compose implementation preserved in [`app/`](app/).
+- **Android App (`v3.0.0`)**: [`android-apk/`](android-apk/) — the web app inside a native shell, with on-device parsing and true background sync. The legacy v1.0.0 Kotlin app is kept in [`app/`](app/).
 
 ---
 
 ## Screenshots
 
-> *Screenshots coming soon — add captures under `docs/screenshots/` for mobile daily view, weekly grid, exams list, and Settings → About.*
+![techniwhen v3.0.0 — notebook schedule, changes list, chalkboard theme and neon-night exams](docs/screenshots/v3-ui-preview.png)
 
 ---
 
@@ -62,6 +82,10 @@ flowchart LR
     U <-->|"Offline Cache & Preferences"| LS["Service Worker + localStorage"]
     W -->|"Stateless HTML Fetch"| S["techni.shahaf.site"]
     W -->|"Parsed & Normalized JSON"| U
+    A["Android App (android-apk)"] -->|"Native HTML fetch"| S
+    A -->|"Same parser + schedule engine (WebView)"| E["Shared code: web/src/shared + bundleBuilder"]
+    J["JobScheduler background job"] -->|"Headless WebView: bg.html"| E
+    W --- E
 ```
 
 ---
@@ -70,14 +94,16 @@ flowchart LR
 
 ```text
 .
-├── web/                  # v2.x PWA (React, Vite, TypeScript, Cloudflare Worker)
+├── web/                  # v3.x PWA (React, Vite, TypeScript, Cloudflare Worker)
 │   ├── src/
 │   │   ├── client/       # UI components, hooks, styles, Service Worker client
 │   │   ├── shared/       # Shared types & schedule engine
-│   │   └── worker/       # Cloudflare Worker API & HTML parser
+│   │   ├── worker/       # Cloudflare Worker API, HTML parser & shared bundle builder
+│   │   └── background/   # Android background-job entry (bg.html)
 │   ├── tests/            # Vitest unit & integration tests
 │   ├── .env.example      # Optional build-time creator name (VITE_APP_CREATOR)
 │   └── wrangler.jsonc    # Cloudflare Workers configuration
+├── android-apk/          # v3.0.0 Android app (Java shell + WebView, background JobScheduler, build.sh)
 ├── app/                  # Legacy v1.0.0 native Android app (Kotlin / Jetpack Compose)
 ├── assets/icons/         # App icon assets (light-blue reminder + airplane)
 ├── docs/                 # API, environment, and subject specifications
@@ -85,7 +111,7 @@ flowchart LR
 │   ├── env_spec.md
 │   └── cloudflare_env.md
 ├── .github/              # CI workflow (Node 22) and issue/PR templates
-├── CHANGELOG.md          # Full version history (v1.0.0 – v2.5.0)
+├── CHANGELOG.md          # Full version history (v1.0.0 – v3.0.0)
 ├── CONTRIBUTING.md
 ├── PRIVACY.md
 ├── SECURITY.md
@@ -129,6 +155,20 @@ VITE_APP_CREATOR=Curium
 
 See [docs/cloudflare_env.md](docs/cloudflare_env.md) for full details.
 
+### Android App (`v3.0.0`, `android-apk/`)
+
+Download the ready APK from the [v3.0.0 release](https://github.com/Curium247/techniwhen/releases/tag/v3.0.0), or build it yourself without Gradle:
+
+```bash
+sudo apt-get install aapt dalvik-exchange zipalign apksigner android-sdk-platform-23
+# any API 26+ framework jar for compiling Java, e.g. Robolectric android-all from Maven Central
+ANDROID_API_JAR=/path/to/android-all-14-robolectric-10818077.jar ./android-apk/build.sh
+```
+
+Output: `android-apk/build/techniwhen-3.0.0.apk`. See [android-apk/README.md](android-apk/README.md).
+
+> **Tip:** on phones with aggressive battery savers (Xiaomi, Samsung and others), set techniwhen's battery usage to **Unrestricted** so background updates arrive on time.
+
 ### Legacy Android App (`v1.0.0`)
 
 Requires JDK 17–25 and Android SDK (`compileSdk 37`, `minSdk 26`). Configure `local.properties` (`sdk.dir=...`) and optional signing env vars (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`):
@@ -145,6 +185,9 @@ See [docs/env_spec.md](docs/env_spec.md) for toolchain details.
 
 | Version | Highlights | Details |
 |---|---|---|
+| **v3.0.0** | New Android APK with background sync + hand-drawn colorful redesign (web & Android) | [CHANGELOG](CHANGELOG.md#300---2026-12-13) |
+| **v2.8.0** | Python background notifier, Israeli legal & accessibility compliance | [CHANGELOG](CHANGELOG.md#280---2026-12-02) |
+| **v2.6.0** | Background execution: Periodic Sync, Web Worker timer, IndexedDB state | [CHANGELOG](CHANGELOG.md#260---2026-11-30) |
 | **v2.5.0** | About page in Settings, privacy & open-source policies, repo docs & CI | [CHANGELOG](CHANGELOG.md#250---2026-11-29) |
 | **v2.4.0** | Full in-place replacement for changes, merged consecutive changes | [CHANGELOG](CHANGELOG.md#240) |
 | **v2.3.0** | Always-on lesson compression, homeroom-split teacher filter, school-wide events | [CHANGELOG](CHANGELOG.md#230) |
@@ -161,4 +204,4 @@ See [docs/env_spec.md](docs/env_spec.md) for toolchain details.
 - **Security**: [SECURITY.md](SECURITY.md) — vulnerability reporting guidelines.
 - **Contributing**: [CONTRIBUTING.md](CONTRIBUTING.md)
 - **License**: [MIT](LICENSE) © 2026 **Curium**
-- **Open-Source Stack**: React, Vite, TypeScript, Vitest, Lucide Icons, Catppuccin, Cloudflare Workers.
+- **Open-Source Stack**: React, Vite, TypeScript, Vitest, Lucide Icons, Cloudflare Workers, Android WebView; fonts *Playpen Sans Hebrew* and *Gveret Levin* (SIL Open Font License).

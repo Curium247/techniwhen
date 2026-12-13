@@ -6,7 +6,19 @@ import {
   saveNotifiedExamIds,
   saveSeenChangeIds,
 } from "./storage";
-import { syncSeenIdsToBackgroundDb } from "./backgroundSync";
+import { syncSeenIdsToBackgroundDb as syncSeenIdsToSwDb } from "./backgroundSync";
+import {
+  isNativeApp,
+  nativeNotificationPermission,
+  nativeNotify,
+  nativeRequestNotificationPermission,
+} from "./native";
+
+function syncSeenIdsToBackgroundDb(seen: Set<string>, exams: Set<string>): Promise<void> {
+  // The Android app shares seen IDs through durable native storage instead of IndexedDB
+  if (isNativeApp()) return Promise.resolve();
+  return syncSeenIdsToSwDb(seen, exams);
+}
 
 export interface ToastMessage {
   id: string;
@@ -15,6 +27,7 @@ export interface ToastMessage {
 }
 
 export function getNotificationPermission(): NotificationPermission | "unsupported" {
+  if (isNativeApp()) return nativeNotificationPermission();
   if (typeof window === "undefined" || !("Notification" in window)) {
     return "unsupported";
   }
@@ -24,6 +37,7 @@ export function getNotificationPermission(): NotificationPermission | "unsupport
 export async function requestNotificationPermission(): Promise<
   NotificationPermission | "unsupported"
 > {
+  if (isNativeApp()) return nativeRequestNotificationPermission();
   if (typeof window === "undefined" || !("Notification" in window)) {
     return "unsupported";
   }
@@ -42,6 +56,11 @@ export async function dispatchNotification(
   onToast?: (msg: ToastMessage) => void
 ): Promise<void> {
   onToast?.({ id: `${tag}-${Date.now()}`, title, body });
+
+  if (isNativeApp()) {
+    if (nativeNotificationPermission() === "granted") nativeNotify(title, body, tag);
+    return;
+  }
 
   if (typeof window === "undefined" || !("Notification" in window)) return;
   if (Notification.permission !== "granted") return;
@@ -79,7 +98,9 @@ export async function sendTestNotification(
   const perm = await requestNotificationPermission();
   const body =
     perm === "granted"
-      ? "התראות הדפדפן פעילות — תקבל עדכון על ביטולים, החלפות ומבחנים קרובים."
+      ? isNativeApp()
+        ? "ההתראות פעילות — תקבל עדכון על ביטולים, החלפות ומבחנים קרובים, גם כשהאפליקציה סגורה."
+        : "התראות הדפדפן פעילות — תקבל עדכון על ביטולים, החלפות ומבחנים קרובים."
       : "מוצגת כהתראה בתוך האפליקציה (התראות דפדפן לא מאושרות).";
 
   await dispatchNotification("בדיקת התראה — techniwhen", body, "techniwhen-test", onToast);

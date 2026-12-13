@@ -7,6 +7,36 @@ import {
   SchoolClass,
   UserSettings,
 } from "../../shared/types";
+import { isNativeApp, nativeKv } from "./native";
+
+/**
+ * Storage backend: browser localStorage on the web, durable native key/value files
+ * inside the Android app (shared with the background sync job, survives process death).
+ */
+const store = {
+  getItem(key: string): string | null {
+    if (isNativeApp()) {
+      const v = nativeKv.get(key);
+      if (v !== null) return v;
+      // One-time migration from WebView localStorage
+      try {
+        const legacy = localStorage.getItem(key);
+        if (legacy !== null) nativeKv.set(key, legacy);
+        return legacy;
+      } catch {
+        return null;
+      }
+    }
+    return localStorage.getItem(key);
+  },
+  setItem(key: string, value: string): void {
+    if (isNativeApp()) {
+      nativeKv.set(key, value);
+      return;
+    }
+    localStorage.setItem(key, value);
+  },
+};
 
 const SETTINGS_KEY = "techniwhen_settings_v2";
 const CLASSES_KEY = "techniwhen_classes_v2";
@@ -15,12 +45,12 @@ const SEEN_CHANGES_KEY = "techniwhen_seen_changes_v2";
 const NOTIFIED_EXAMS_KEY = "techniwhen_notified_exams_v2";
 
 export const THEME_META_COLORS: Record<AppThemeId, string> = {
+  white: "#fdf6e3",
+  latte: "#fff0e8",
+  frappe: "#21352c",
+  macchiato: "#133a63",
+  mocha: "#1b1630",
   black: "#000000",
-  white: "#F2F2F7",
-  latte: "#EFF1F5",
-  frappe: "#303446",
-  macchiato: "#24273A",
-  mocha: "#1E1E2E",
 };
 
 export const FALLBACK_GRADES_9_TO_12: SchoolClass[] = [
@@ -67,7 +97,7 @@ export const FALLBACK_CLASSES_RESPONSE: ClassesApiResponse = {
 
 export function loadSettings(): UserSettings {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = store.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_USER_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<UserSettings>;
     return {
@@ -95,10 +125,16 @@ export function loadSettings(): UserSettings {
 
 export function saveSettings(settings: UserSettings): void {
   try {
-    localStorage.setItem(
-      SETTINGS_KEY,
-      JSON.stringify({ ...settings, combineConsecutive: true }),
-    );
+    const raw = JSON.stringify({ ...settings, combineConsecutive: true });
+    store.setItem(SETTINGS_KEY, raw);
+    if (isNativeApp()) {
+      // Mirror for the pre-render theme script in index.html
+      try {
+        localStorage.setItem(SETTINGS_KEY, raw);
+      } catch {
+        // ignore
+      }
+    }
   } catch {
     // Ignore storage quota errors
   }
@@ -109,6 +145,14 @@ export function applyThemeToDocument(theme: AppThemeId): void {
   const meta = document.getElementById("meta-theme-color");
   if (meta) {
     meta.setAttribute("content", THEME_META_COLORS[theme] ?? THEME_META_COLORS.mocha);
+  }
+  // Android: tint the status & navigation bars to match the paper color
+  try {
+    const color = THEME_META_COLORS[theme] ?? THEME_META_COLORS.white;
+    const dark = theme !== "white" && theme !== "latte";
+    window.TechniNative?.setThemeColor?.(color, dark);
+  } catch {
+    // ignore
   }
 }
 
@@ -137,6 +181,11 @@ export async function clearAllLocalData(): Promise<void> {
     } catch {
       // Ignore storage access errors
     }
+  }
+
+  // 1b. Clear the Android app's durable storage
+  if (isNativeApp()) {
+    nativeKv.clear();
   }
 
   // 2. Delete techniwhen-bg-db in IndexedDB
@@ -189,7 +238,7 @@ export async function clearAllLocalData(): Promise<void> {
 
 export function loadCachedBundle(clsId: number): ScheduleBundle | null {
   try {
-    const raw = localStorage.getItem(`${BUNDLE_PREFIX}${clsId}`);
+    const raw = store.getItem(`${BUNDLE_PREFIX}${clsId}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ScheduleBundle;
     if (!parsed || parsed.cls !== clsId) return null;
@@ -201,7 +250,7 @@ export function loadCachedBundle(clsId: number): ScheduleBundle | null {
 
 export function saveCachedBundle(clsId: number, bundle: ScheduleBundle): void {
   try {
-    localStorage.setItem(`${BUNDLE_PREFIX}${clsId}`, JSON.stringify(bundle));
+    store.setItem(`${BUNDLE_PREFIX}${clsId}`, JSON.stringify(bundle));
   } catch {
     // Ignore storage quota errors
   }
@@ -209,7 +258,7 @@ export function saveCachedBundle(clsId: number, bundle: ScheduleBundle): void {
 
 export function loadCachedClasses(): ClassesApiResponse {
   try {
-    const raw = localStorage.getItem(CLASSES_KEY);
+    const raw = store.getItem(CLASSES_KEY);
     if (!raw) return FALLBACK_CLASSES_RESPONSE;
     const parsed = JSON.parse(raw) as ClassesApiResponse;
     if (Array.isArray(parsed.grades9To12) && parsed.grades9To12.length > 0) {
@@ -223,7 +272,7 @@ export function loadCachedClasses(): ClassesApiResponse {
 
 export function saveCachedClasses(data: ClassesApiResponse): void {
   try {
-    localStorage.setItem(CLASSES_KEY, JSON.stringify(data));
+    store.setItem(CLASSES_KEY, JSON.stringify(data));
   } catch {
     // Ignore
   }
@@ -231,7 +280,7 @@ export function saveCachedClasses(data: ClassesApiResponse): void {
 
 export function loadIdSet(key: string): Set<string> {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = store.getItem(key);
     if (!raw) return new Set();
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? new Set(arr.map(String)) : new Set();
@@ -244,7 +293,7 @@ export function saveIdSet(key: string, set: Set<string>): void {
   try {
     // Keep last 200 ids bounded
     const arr = Array.from(set).slice(-200);
-    localStorage.setItem(key, JSON.stringify(arr));
+    store.setItem(key, JSON.stringify(arr));
   } catch {
     // Ignore
   }

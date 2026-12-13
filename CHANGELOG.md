@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.0.0] - 2026-12-13
+
+### Added
+- **Android app v3.0.0 (`android-apk/`)** — a new native Android APK (`com.techniwhen.app`, Android 8.0+), replacing the legacy v1.0.0 Kotlin app:
+  - Runs the **same schedule engine, parser, filters and notification rules** as the web app (the web bundle is built in `--mode android` and served from APK assets in a WebView).
+  - Fetches `techni.shahaf.site` directly on the device (no server needed) and parses it locally, with the same offline fallbacks (saved copy → built-in seed data).
+  - **True background running**: a JobScheduler job runs the shared logic in a headless WebView every 30 min between `06:00–17:00` plus once at `22:00`, retries after 10 minutes when offline during the day, and re-arms after reboot or app update.
+  - Native Android notifications for new cancellations, substitutions and exams within 7 days. Tapping one opens the matching tab. Asks for notification permission on first launch (Android 13+).
+  - Durable on-device storage shared by the UI and the background job, Android back-button support, and status/navigation bars tinted to the active theme.
+  - Gradle-free build script (`android-apk/build.sh`: aapt2 → javac → dx → zipalign → apksigner).
+- **Shared bundle builder** (`web/src/worker/bundleBuilder.ts`) used by both the Cloudflare Worker and the Android app, with new Vitest coverage.
+
+### Changed
+- **Hand-drawn "Sketchbook" UI redesign** (web + Android):
+  - Handwritten Hebrew fonts bundled offline (*Playpen Sans Hebrew* + *Gveret Levin*). Google Fonts are no longer loaded.
+  - Ink outlines, wobbly hand-drawn corners, hard offset shadows, highlighter headings, washi-tape cards, and a per-subject marker color for every lesson.
+  - Six new colorful themes (old theme IDs are kept, so saved settings still work): **מחברת** (notebook, new default), **צבעי מים**, **לוח גיר**, **שרטוט**, **לילה צבעוני**, **שחור OLED**.
+  - New hand-drawn app icon (PWA + Android).
+- Service Worker cache bumped to `v3.0.0`.
+
+---
+
 ## [2.8.0] - 2026-12-02
 
 ### Added

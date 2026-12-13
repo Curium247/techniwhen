@@ -20,6 +20,11 @@ import {
 } from "./lib/storage";
 import { deleteMyDataFromPython } from "./lib/pushClient";
 import { ToastMessage } from "./lib/notifications";
+import {
+  isNativeApp,
+  registerNativeBackHandler,
+  registerNativeNavigation,
+} from "./lib/native";
 import { useScheduleSync } from "./hooks/useScheduleSync";
 import { usePwaInstall } from "./hooks/usePwaInstall";
 import { ScheduleView } from "./components/ScheduleView";
@@ -143,6 +148,40 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Android: open the right tab when a notification is tapped
+  useEffect(() => {
+    return registerNativeNavigation((tab) => {
+      const target = parseTabFromUrl(`/?tab=${encodeURIComponent(tab)}`);
+      if (target) {
+        setDetail(null);
+        setSettingsOpen(false);
+        setActiveTab(target);
+      }
+    });
+  }, []);
+
+  // Android hardware back button: close sheets first, then return to the schedule tab
+  const backStateRef = React.useRef({ detail, settingsOpen, activeTab });
+  backStateRef.current = { detail, settingsOpen, activeTab };
+  useEffect(() => {
+    return registerNativeBackHandler(() => {
+      const st = backStateRef.current;
+      if (st.detail) {
+        setDetail(null);
+        return true;
+      }
+      if (st.settingsOpen) {
+        setSettingsOpen(false);
+        return true;
+      }
+      if (st.activeTab !== "schedule") {
+        setActiveTab("schedule");
+        return true;
+      }
+      return false;
+    });
+  }, []);
+
   const pwa = usePwaInstall();
 
   const selectedClass = useMemo(
@@ -234,7 +273,9 @@ export const App: React.FC = () => {
     setIsDeletingData(true);
     try {
       suppressAutoSyncOnce();
-      const pyResult = await deleteMyDataFromPython();
+      const pyResult = isNativeApp()
+        ? { ok: true, offline: true }
+        : await deleteMyDataFromPython();
       await clearAllLocalData();
 
       const freshDefaults: UserSettings = {

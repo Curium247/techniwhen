@@ -370,7 +370,7 @@ export const DEFAULT_SUBJECT_FILTERS: SubjectFilterConfig = {
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   selectedClsId: 24,
-  theme: 'mocha',
+  theme: 'white',
   largeText: false,
   combineConsecutive: true,
   showZeroHour: false,

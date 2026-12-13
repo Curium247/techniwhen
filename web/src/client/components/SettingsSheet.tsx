@@ -12,6 +12,7 @@ import {
   getNotificationPermission,
   requestNotificationPermission,
 } from "../lib/notifications";
+import { isNativeApp } from "../lib/native";
 import { AboutView } from "./AboutView";
 import {
   BellIcon,
@@ -53,60 +54,62 @@ interface ThemeMeta {
   sub: string;
 }
 
+const NATIVE_APP = isNativeApp();
+
 const THEMES: ThemeMeta[] = [
+  {
+    id: "white",
+    label: "מחברת",
+    canvas: "#fdf6e3",
+    surface: "#fffdf5",
+    accent: "#3d5af1",
+    cancel: "#ff6b6b",
+    sub: "#38d9a9",
+  },
+  {
+    id: "latte",
+    label: "צבעי מים",
+    canvas: "#fff0e8",
+    surface: "#fffaf6",
+    accent: "#f0508a",
+    cancel: "#ff8fab",
+    sub: "#63e6be",
+  },
+  {
+    id: "frappe",
+    label: "לוח גיר",
+    canvas: "#21352c",
+    surface: "#2a4337",
+    accent: "#ffd166",
+    cancel: "#ff9aa2",
+    sub: "#7fe8d0",
+  },
+  {
+    id: "macchiato",
+    label: "שרטוט",
+    canvas: "#133a63",
+    surface: "#1a4778",
+    accent: "#7fe3ff",
+    cancel: "#ff9e9e",
+    sub: "#80f0d8",
+  },
+  {
+    id: "mocha",
+    label: "לילה צבעוני",
+    canvas: "#1b1630",
+    surface: "#262043",
+    accent: "#ff79c6",
+    cancel: "#ff6e8a",
+    sub: "#4ff0d0",
+  },
   {
     id: "black",
     label: "שחור OLED",
     canvas: "#000000",
-    surface: "#16161a",
+    surface: "#111114",
     accent: "#38bdf8",
-    cancel: "#ff5c6c",
-    sub: "#34d399",
-  },
-  {
-    id: "white",
-    label: "לבן",
-    canvas: "#f2f2f7",
-    surface: "#ffffff",
-    accent: "#0284c7",
-    cancel: "#dc2626",
-    sub: "#059669",
-  },
-  {
-    id: "latte",
-    label: "Catppuccin Latte",
-    canvas: "#eff1f5",
-    surface: "#ffffff",
-    accent: "#1e66f5",
-    cancel: "#d20f39",
-    sub: "#40a02b",
-  },
-  {
-    id: "frappe",
-    label: "Catppuccin Frappé",
-    canvas: "#303446",
-    surface: "#414559",
-    accent: "#8caaee",
-    cancel: "#e78284",
-    sub: "#a6d189",
-  },
-  {
-    id: "macchiato",
-    label: "Catppuccin Macchiato",
-    canvas: "#24273a",
-    surface: "#363a4f",
-    accent: "#8aadf4",
-    cancel: "#ed8796",
-    sub: "#a6da95",
-  },
-  {
-    id: "mocha",
-    label: "Catppuccin Mocha",
-    canvas: "#1e1e2e",
-    surface: "#313244",
-    accent: "#89b4fa",
-    cancel: "#f38ba8",
-    sub: "#a6e3a1",
+    cancel: "#ff6b6b",
+    sub: "#2ee6c5",
   },
 ];
 
@@ -685,12 +688,18 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                   />
                   <div className="settings-row stacked">
                     <div className="settings-row-text">
-                      <span className="settings-row-title">הרשאת דפדפן</span>
+                      <span className="settings-row-title">
+                        {NATIVE_APP ? "הרשאת התראות" : "הרשאת דפדפן"}
+                      </span>
                       <span className="settings-row-sub">
                         {notifPerm === "granted"
-                          ? "מאושרת — התראות דפדפן פעילות"
+                          ? NATIVE_APP
+                            ? "מאושרת — התראות פעילות גם כשהאפליקציה סגורה"
+                            : "מאושרת — התראות דפדפן פעילות"
                           : notifPerm === "denied"
-                          ? "חסומה בדפדפן — יוצגו התראות בתוך האפליקציה"
+                          ? NATIVE_APP
+                            ? "חסומה — אפשר להפעיל בהגדרות האנדרואיד ← אפליקציות ← techniwhen"
+                            : "חסומה בדפדפן — יוצגו התראות בתוך האפליקציה"
                           : "אשר התראות כדי לקבל עדכונים גם כשהאפליקציה ברקע"}
                       </span>
                     </div>
@@ -709,7 +718,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 </div>
               </div>
 
-              {/* 6. Install App (Chrome & Firefox) */}
+              {/* 6. Install App (Chrome & Firefox) — not needed inside the Android APK */}
+              {!NATIVE_APP && (
               <div className="settings-group">
                 <div className="settings-group-title">
                   התקנת אפליקציה (Chrome &amp; Firefox)
@@ -749,6 +759,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                   </div>
                 </div>
               </div>
+              )}
 
               {/* 7. Privacy & Right to Deletion */}
               <div className="settings-group">

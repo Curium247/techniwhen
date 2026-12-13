@@ -15,8 +15,10 @@ const OPEN_SOURCE_STACK = [
   "React",
   "Vite",
   "Lucide Icons",
-  "Catppuccin",
+  "Playpen Sans Hebrew",
+  "Gveret Levin",
   "Cloudflare Workers",
+  "Android WebView",
 ];
 
 interface AboutViewProps {
@@ -53,7 +55,9 @@ export const AboutView: React.FC<AboutViewProps> = ({
         />
         <div className="about-app-heading" dir="ltr">
           <h3 className="about-app-name">techniwhen</h3>
-          <span className="about-version-pill tabular-nums">v2.8</span>
+          <span className="about-version-pill tabular-nums">
+            {window.TechniNative ? `Android v${window.TechniNative.appVersion()}` : "v3.0"}
+          </span>
         </div>
         <p className="about-app-tagline">
           מערכת שעות, שינויים ולוח מבחנים לטכני חיל האוויר חיפה

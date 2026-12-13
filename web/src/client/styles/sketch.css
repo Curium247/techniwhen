@@ -1,0 +1,704 @@
+/* ==========================================================================
+   techniwhen v3 — Hand-drawn "Sketchbook" skin
+   Layered on top of app.css: ink outlines, wobbly corners, hard offset shadows,
+   highlighter markers, paper textures and doodles. Every color comes from the
+   active theme in themes.css.
+   ========================================================================== */
+
+html,
+body {
+  font-size: 14.5px;
+  letter-spacing: 0.005em;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  background-image: var(--paper);
+  background-attachment: local;
+}
+
+/* Text: a little more ink, a little less "system" */
+.page-title,
+.sheet-title,
+.day-heading,
+.empty-title,
+.about-app-name,
+.brand-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.tabular-nums,
+.lesson-start,
+.lesson-end {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Highlighter marker under headings ---------- */
+.page-title,
+.day-heading > span:first-child,
+.sheet-title {
+  background-image: linear-gradient(
+    100deg,
+    transparent 0 2%,
+    color-mix(in srgb, var(--accent) 38%, transparent) 2% 96%,
+    transparent 96%
+  );
+  background-size: 100% 0.55em;
+  background-position: 0 88%;
+  background-repeat: no-repeat;
+  padding-inline: 4px;
+  border-radius: 3px;
+}
+
+.page-title {
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.day-heading {
+  font-size: 25px;
+}
+
+.sheet-title {
+  font-size: 26px;
+}
+
+/* ---------- Header ---------- */
+.app-header {
+  background: var(--bg-glass);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: none;
+}
+
+.app-header::after {
+  /* wavy hand-drawn rule under the header */
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  bottom: -5px;
+  height: 8px;
+  background: var(--ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='8' viewBox='0 0 60 8'%3E%3Cpath d='M0 4 Q 7.5 0.5 15 4 T 30 4 T 45 4 T 60 4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")
+    repeat-x center / 60px 8px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='8' viewBox='0 0 60 8'%3E%3Cpath d='M0 4 Q 7.5 0.5 15 4 T 30 4 T 45 4 T 60 4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")
+    repeat-x center / 60px 8px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.brand-title {
+  font-size: 27px;
+  line-height: 1;
+  color: var(--text-primary);
+  transform: rotate(-2deg);
+  display: inline-block;
+}
+
+.brand-icon {
+  background: var(--mk-2);
+  color: #23264a;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--wobble-a);
+  transform: rotate(-8deg);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.class-pill {
+  background: var(--bg-surface);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--wobble-b);
+  box-shadow: var(--shadow-pill);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.icon-btn {
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--wobble-a);
+  background: var(--bg-surface);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--text-primary);
+}
+
+.icon-btn:active,
+.class-pill:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+/* ---------- Segmented controls (week / layout) ---------- */
+.segmented {
+  background: transparent;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  box-shadow: var(--shadow-pill);
+  background-color: var(--bg-surface);
+}
+
+.segmented-btn {
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.segmented-btn.active {
+  background: var(--mk-2);
+  color: #23264a;
+  box-shadow: none;
+  border: 1.5px solid var(--ink);
+  transform: rotate(-1deg);
+}
+
+.meta-chip {
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg-surface);
+  border-radius: var(--wobble-b);
+  color: var(--text-secondary);
+}
+
+/* ---------- Day strip ---------- */
+.day-pill {
+  background: var(--bg-surface);
+  border: var(--stroke) solid var(--ink-soft);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  transition: transform 180ms var(--ease-spring);
+}
+
+.day-pill:nth-child(odd) {
+  border-radius: var(--radius-lg);
+}
+
+.day-pill-letter {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.day-pill.active {
+  background: var(--accent);
+  border-color: var(--ink);
+  color: var(--text-on-accent);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: rotate(-2deg) translateY(-2px);
+}
+
+.day-pill.today:not(.active) {
+  border-color: var(--accent);
+  border-style: dashed;
+  box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.day-pill:active {
+  transform: scale(0.94) rotate(1deg);
+}
+
+.day-dot {
+  border: 1px solid var(--ink);
+}
+
+/* ---------- Lesson cards (the heart of the app) ---------- */
+.lesson-list {
+  gap: 12px;
+}
+
+.lesson-card {
+  --subj: var(--mk-5);
+  background: var(--bg-surface);
+  background: color-mix(in srgb, var(--subj) var(--marker-mix), var(--bg-surface));
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-md);
+  box-shadow: 4px 4px 0 var(--subj);
+  overflow: visible;
+  transition: transform 180ms var(--ease-spring), box-shadow 180ms ease;
+}
+
+.lesson-list > .lesson-card:nth-child(3n + 1) {
+  border-radius: var(--radius-lg);
+  rotate: -0.35deg;
+}
+
+.lesson-list > .lesson-card:nth-child(3n + 2) {
+  rotate: 0.3deg;
+}
+
+.lesson-card::after {
+  /* second pencil stroke, slightly off — the classic sketch look */
+  content: "";
+  position: absolute;
+  inset: -3px -2px -2px -3px;
+  border: 1.2px solid var(--ink-soft);
+  border-radius: var(--wobble-b);
+  pointer-events: none;
+  transform: rotate(0.6deg);
+}
+
+.lesson-card:hover {
+  background: color-mix(in srgb, var(--subj) calc(var(--marker-mix) + 8%), var(--bg-surface));
+}
+
+.lesson-card:active {
+  transform: translate(3px, 3px);
+  rotate: 0deg;
+  box-shadow: 1px 1px 0 var(--subj);
+}
+
+.lesson-time-col {
+  border-inline-end: 2px dashed var(--ink-soft);
+  padding-inline-end: 10px;
+}
+
+.lesson-start {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.lesson-hours-badge {
+  background: var(--subj);
+  color: #23264a;
+  border: 1.2px solid var(--ink);
+  border-radius: var(--wobble-a);
+  font-weight: 600;
+}
+
+.lesson-subject {
+  font-weight: 700;
+  font-size: 1.06em;
+  color: var(--text-primary);
+}
+
+.lesson-meta {
+  color: var(--text-secondary);
+}
+
+/* change types keep their semantic colors */
+.lesson-card.type-cancellation {
+  --subj: var(--sem-cancel);
+  background: repeating-linear-gradient(
+      -45deg,
+      transparent 0 9px,
+      color-mix(in srgb, var(--sem-cancel) 14%, transparent) 9px 11px
+    ),
+    var(--bg-surface);
+  border: var(--stroke) dashed var(--sem-cancel);
+  border-inline-start-width: var(--stroke);
+}
+
+.lesson-card.type-substitution {
+  --subj: var(--sem-sub);
+  border-inline-start-width: var(--stroke);
+}
+
+.lesson-card.type-exam {
+  --subj: var(--sem-exam);
+  border-inline-start-width: var(--stroke);
+}
+
+.lesson-card.type-event {
+  --subj: var(--sem-event);
+  border-inline-start-width: var(--stroke);
+}
+
+.lesson-card.type-remote {
+  --subj: var(--sem-remote);
+  border-inline-start-width: var(--stroke);
+}
+
+.lesson-card.type-cancellation .lesson-subject {
+  text-decoration: line-through wavy;
+}
+
+/* ---------- Status pills ---------- */
+.status-pill {
+  border: 1.5px solid currentColor;
+  border-radius: var(--wobble-a);
+  font-weight: 700;
+  transform: rotate(-2deg);
+  background: var(--bg-surface);
+}
+
+/* ---------- Weekly grid (tablet / landscape) ---------- */
+.weekly-col {
+  border: var(--stroke) solid var(--ink-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+}
+
+.weekly-col-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.weekly-mini-card {
+  --subj: var(--mk-5);
+  background: color-mix(in srgb, var(--subj) var(--marker-mix), var(--bg-surface));
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: 2px 2px 0 var(--subj);
+}
+
+.weekly-mini-card.type-cancellation {
+  --subj: var(--sem-cancel);
+  border-style: dashed;
+}
+
+.weekly-mini-card.type-substitution {
+  --subj: var(--sem-sub);
+}
+
+.weekly-mini-card.type-exam {
+  --subj: var(--sem-exam);
+}
+
+.weekly-mini-card.type-event {
+  --subj: var(--sem-event);
+}
+
+/* ---------- Info cards (changes / exams / events / messages) ---------- */
+.info-card {
+  --card-color: var(--mk-6);
+  background: var(--bg-surface);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-md);
+  box-shadow: 4px 4px 0 var(--card-color);
+  position: relative;
+  overflow: visible;
+}
+
+.info-card:nth-child(even) {
+  border-radius: var(--radius-lg);
+  rotate: 0.3deg;
+}
+
+.info-card::before {
+  /* washi tape */
+  content: "";
+  position: absolute;
+  top: -9px;
+  inset-inline-start: 22px;
+  width: 54px;
+  height: 17px;
+  background: color-mix(in srgb, var(--card-color) 55%, transparent);
+  border-inline: 2px dotted color-mix(in srgb, var(--ink) 25%, transparent);
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+
+.info-card.accent-cancel {
+  --card-color: var(--sem-cancel);
+  background: color-mix(in srgb, var(--sem-cancel) 9%, var(--bg-surface));
+}
+
+.info-card.accent-sub {
+  --card-color: var(--sem-sub);
+  background: color-mix(in srgb, var(--sem-sub) 9%, var(--bg-surface));
+}
+
+.info-card.accent-exam {
+  --card-color: var(--sem-exam);
+  background: color-mix(in srgb, var(--sem-exam) 10%, var(--bg-surface));
+}
+
+.info-card.accent-event {
+  --card-color: var(--sem-event);
+  background: color-mix(in srgb, var(--sem-event) 9%, var(--bg-surface));
+}
+
+.info-card:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--card-color);
+}
+
+.info-card-title {
+  font-weight: 700;
+}
+
+.date-group-label {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--text-primary);
+}
+
+/* ---------- Banners, empty states, skeletons ---------- */
+.subtle-banner {
+  background: color-mix(in srgb, var(--mk-2) 30%, var(--bg-surface));
+  border: var(--stroke) dashed var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+
+.subtle-banner.offline-banner {
+  background: color-mix(in srgb, var(--sem-remote) 18%, var(--bg-surface));
+}
+
+.empty-state {
+  border: var(--stroke) dashed var(--ink-soft);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+}
+
+.empty-icon {
+  background: var(--mk-2);
+  color: #23264a;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--wobble-a);
+  transform: rotate(-6deg);
+}
+
+.skeleton-card {
+  border: var(--stroke) dashed var(--ink-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+/* ---------- Buttons ---------- */
+.action-btn {
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--wobble-a);
+  background: var(--bg-surface);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.action-btn.primary,
+.pill-cta {
+  background: var(--accent);
+  color: var(--text-on-accent);
+  border: var(--stroke) solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.action-btn.danger,
+.action-btn.danger-solid {
+  border-color: var(--ink);
+}
+
+.action-btn:active,
+.pill-cta:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.chip-btn,
+.subject-toggle-pill,
+.class-choice-btn {
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--wobble-b);
+  background: var(--bg-surface);
+}
+
+.chip-btn.active,
+.class-choice-btn.active {
+  background: var(--mk-2);
+  color: #23264a;
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: rotate(-1.5deg);
+}
+
+/* ---------- Hand-drawn toggle switch ---------- */
+.toggle-switch {
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--wobble-a);
+  background: var(--bg-segment);
+}
+
+.toggle-switch.checked {
+  background: var(--sem-sub);
+}
+
+.toggle-knob {
+  border: 1.5px solid var(--ink);
+  border-radius: 50% 45% 52% 48%;
+  box-shadow: none;
+}
+
+/* ---------- Settings & sheets ---------- */
+.sheet-panel {
+  background-color: var(--bg-sheet);
+  background-image: var(--paper);
+  border: var(--stroke) solid var(--ink);
+  border-bottom: none;
+  border-radius: 28px 34px 0 0 / 22px 28px 0 0;
+}
+
+.sheet-handle {
+  background: var(--ink);
+  height: 5px;
+  border-radius: var(--wobble-a);
+  opacity: 0.7;
+}
+
+.settings-card {
+  background: var(--bg-surface);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.settings-group-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 400;
+  color: var(--text-primary);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.settings-row {
+  border-color: var(--border-hairline);
+  border-bottom-style: dashed;
+}
+
+.settings-row-icon {
+  border: 1.5px solid var(--ink);
+  border-radius: var(--wobble-a);
+}
+
+.theme-swatch {
+  border: var(--stroke) solid var(--ink-soft);
+  border-radius: var(--radius-md);
+}
+
+.theme-swatch.active {
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--accent);
+  transform: rotate(-1.5deg);
+}
+
+.theme-name {
+  font-weight: 700;
+}
+
+.detail-hero {
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.detail-hero-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+}
+
+.detail-kv-row {
+  border-bottom-style: dashed;
+}
+
+.about-hero-card,
+.delete-confirm-box {
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-lg);
+}
+
+/* ---------- Toasts ---------- */
+.toast-item {
+  background: var(--bg-surface);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-md);
+  box-shadow: 4px 4px 0 var(--accent);
+  transform: rotate(-0.6deg);
+}
+
+/* ---------- Bottom navigation ---------- */
+.bottom-nav {
+  background: var(--bg-glass);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.nav-tab {
+  font-weight: 700;
+  color: var(--text-tertiary);
+}
+
+.nav-tab.active {
+  color: var(--text-primary);
+}
+
+.nav-tab .nav-tab-icon-wrap {
+  border: var(--stroke) solid transparent;
+  border-radius: var(--wobble-a);
+  transition: transform 200ms var(--ease-spring), background-color 150ms ease;
+}
+
+.nav-tab.active .nav-tab-icon-wrap {
+  background: var(--mk-2);
+  color: #23264a;
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: rotate(-5deg) scale(1.05);
+}
+
+.nav-tab:nth-child(2).active .nav-tab-icon-wrap {
+  background: var(--mk-0);
+}
+
+.nav-tab:nth-child(3).active .nav-tab-icon-wrap {
+  background: var(--mk-4);
+}
+
+.nav-tab:nth-child(4).active .nav-tab-icon-wrap {
+  background: var(--mk-7);
+}
+
+.nav-badge {
+  border: 1.5px solid var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* ---------- Pencil-wobble outline filter for large decorative elements ---------- */
+.empty-state,
+.subtle-banner {
+  position: relative;
+}
+
+/* ---------- Motion & accessibility ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .lesson-list > .lesson-card,
+  .info-card,
+  .day-pill.active,
+  .nav-tab.active .nav-tab-icon-wrap,
+  .toast-item {
+    transform: none !important;
+    rotate: none !important;
+  }
+}
+
+html[data-large-text="true"] .page-title {
+  font-size: 34px;
+}
+
+html[data-large-text="true"] .day-heading {
+  font-size: 28px;
+}
+
+/* Wider handwriting font: keep compact labels on one line */
+.class-pill,
+.status-pill,
+.lesson-hours-badge,
+.day-count-label,
+.segmented-btn {
+  white-space: nowrap;
+}
+
+.meta-chip {
+  max-width: 42vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Never let a long label push the page sideways (clip keeps sticky header working) */
+.app-shell {
+  overflow-x: clip;
+}

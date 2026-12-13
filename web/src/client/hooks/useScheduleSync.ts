@@ -50,6 +50,34 @@ import {
   triggerPythonCheckNow,
   triggerPythonTestNotification,
 } from "../lib/pushClient";
+import {
+  isNativeApp,
+  nativeBuildBundle,
+  nativeFetchClasses,
+  nativeScheduleBackground,
+  nativeSeedBundle,
+} from "../lib/native";
+
+const NATIVE_BG_STATUS: BackgroundSyncStatus = {
+  supported: true,
+  periodicSupported: true,
+  periodicRegistered: true,
+  oneShotSupported: true,
+  swActive: false,
+  modeLabelHe: "ריצה ברקע של אנדרואיד",
+  modeDetailHe: "האפליקציה בודקת עדכונים ברקע גם כשהיא סגורה",
+  lastRecord: null,
+};
+
+/** Android: build the bundle on-device; with no cached copy, fall back to the seed bundle. */
+async function loadNativeBundle(clsId: number, hasCache: boolean): Promise<ScheduleBundle> {
+  try {
+    return await nativeBuildBundle(clsId);
+  } catch (err) {
+    if (hasCache) throw err;
+    return nativeSeedBundle(clsId);
+  }
+}
 
 interface UseScheduleSyncResult {
   classes: ClassesApiResponse;
@@ -100,7 +128,9 @@ export function useScheduleSync(
   );
   const [error, setError] = useState<string | null>(null);
   const [syncInfo, setSyncInfo] = useState<SyncWindowInfo>(() => getNextSyncInfo(new Date()));
-  const [bgStatus, setBgStatus] = useState<BackgroundSyncStatus>(DEFAULT_BG_STATUS);
+  const [bgStatus, setBgStatus] = useState<BackgroundSyncStatus>(
+    isNativeApp() ? NATIVE_BG_STATUS : DEFAULT_BG_STATUS
+  );
   const [pythonPushStatus, setPythonPushStatus] = useState<PythonPushStatus>(
     DEFAULT_PYTHON_PUSH_STATUS
   );
@@ -123,6 +153,7 @@ export function useScheduleSync(
   }, []);
 
   const refreshPythonPushStatus = useCallback(async (): Promise<PythonPushStatus> => {
+    if (isNativeApp()) return DEFAULT_PYTHON_PUSH_STATUS;
     const pyStatus = await fetchPythonPushStatus();
     setPythonPushStatus(pyStatus);
     return pyStatus;
@@ -133,6 +164,14 @@ export function useScheduleSync(
   useEffect(() => {
     if (skipNextSyncRef.current) {
       skipNextSyncRef.current = false;
+      return;
+    }
+    if (isNativeApp()) {
+      // Android: (re)schedule the native background job with the same sync windows
+      nativeScheduleBackground(
+        settings.backgroundSyncEnabled,
+        getNextSyncInfo(new Date()).msUntilNextSync
+      );
       return;
     }
     let active = true;
@@ -162,17 +201,19 @@ export function useScheduleSync(
 
   // Clear OS app badge when user views the app
   useEffect(() => {
-    void clearAppBadgeSafe();
+    if (!isNativeApp()) void clearAppBadgeSafe();
   }, []);
 
   // Fetch classes catalog once in background
   useEffect(() => {
     let active = true;
-    fetch("/api/classes")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<ClassesApiResponse>;
-      })
+    const classesPromise: Promise<ClassesApiResponse> = isNativeApp()
+      ? nativeFetchClasses()
+      : fetch("/api/classes").then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json() as Promise<ClassesApiResponse>;
+        });
+    classesPromise
       .then((data) => {
         if (!active || !data?.grades9To12?.length) return;
         setClasses(data);
@@ -200,7 +241,7 @@ export function useScheduleSync(
 
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         setIsOnline(false);
-        if (settingsRef.current.backgroundSyncEnabled) {
+        if (settingsRef.current.backgroundSyncEnabled && !isNativeApp()) {
           void registerOfflineRetrySync();
         }
         if (cached) {
@@ -219,16 +260,21 @@ export function useScheduleSync(
       setError(null);
 
       try {
-        const url = `/api/schedule?cls=${encodeURIComponent(clsId)}${
-          options?.forceRefresh ? "&fresh=1" : ""
-        }`;
-        const res = await fetch(url, {
-          headers: { Accept: "application/json" },
-        });
-        if (!res.ok) {
-          throw new Error(`שגיאת שרת (${res.status})`);
+        let data: ScheduleBundle;
+        if (isNativeApp()) {
+          data = await loadNativeBundle(clsId, cached !== null);
+        } else {
+          const url = `/api/schedule?cls=${encodeURIComponent(clsId)}${
+            options?.forceRefresh ? "&fresh=1" : ""
+          }`;
+          const res = await fetch(url, {
+            headers: { Accept: "application/json" },
+          });
+          if (!res.ok) {
+            throw new Error(`שגיאת שרת (${res.status})`);
+          }
+          data = (await res.json()) as ScheduleBundle;
         }
-        const data = (await res.json()) as ScheduleBundle;
         // Guard against stale or mismatched class response
         if (settingsRef.current.selectedClsId !== clsId || data.cls !== clsId) return;
 
@@ -263,7 +309,10 @@ export function useScheduleSync(
           onToast
         );
 
-        if (options?.source === "worker-timer" || options?.source === "visibility") {
+        if (
+          !isNativeApp() &&
+          (options?.source === "worker-timer" || options?.source === "visibility")
+        ) {
           const rec: BackgroundSyncRecord = {
             timestamp: new Date().toISOString(),
             status: "ok",
@@ -278,7 +327,7 @@ export function useScheduleSync(
         }
       } catch (err) {
         if (settingsRef.current.selectedClsId !== clsId) return;
-        if (settingsRef.current.backgroundSyncEnabled) {
+        if (settingsRef.current.backgroundSyncEnabled && !isNativeApp()) {
           void registerOfflineRetrySync();
         }
         const msg = err instanceof Error ? err.message : "שגיאה בטעינת הנתונים";
@@ -313,7 +362,7 @@ export function useScheduleSync(
     setIsLoading(localCached === null);
 
     void (async () => {
-      const bgBundle = await loadBackgroundBundle(clsId);
+      const bgBundle = isNativeApp() ? null : await loadBackgroundBundle(clsId);
       if (active && bgBundle && bgBundle.cls === clsId) {
         const localTime = localCached?.fetchedAt ? Date.parse(localCached.fetchedAt) : 0;
         const bgTime = bgBundle.fetchedAt ? Date.parse(bgBundle.fetchedAt) : 0;
@@ -340,7 +389,7 @@ export function useScheduleSync(
       record?: BackgroundSyncRecord;
       bundle?: ScheduleBundle;
     }) => {
-      if (!data || data.type !== "BG_SYNC_COMPLETE") return;
+      if (!data || data.type !== "BG_SYNC_COMPLETE" || isNativeApp()) return;
       if (data.record) {
         setBgStatus((prev) => ({ ...prev, swActive: true, lastRecord: data.record ?? prev.lastRecord }));
       }
@@ -393,17 +442,33 @@ export function useScheduleSync(
     };
     const handleOffline = () => {
       setIsOnline(false);
-      if (settingsRef.current.backgroundSyncEnabled) {
+      if (settingsRef.current.backgroundSyncEnabled && !isNativeApp()) {
         void registerOfflineRetrySync();
       }
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") return;
-      void clearAppBadgeSafe();
-      void loadLastBackgroundRecord().then((rec) => {
-        if (rec) setBgStatus((prev) => ({ ...prev, lastRecord: rec }));
-      });
-      void refreshPythonPushStatus();
+      if (isNativeApp()) {
+        // Pick up a fresher bundle written by the Android background job
+        const clsId = settingsRef.current.selectedClsId;
+        const stored = loadCachedBundle(clsId);
+        const current = bundleRef.current;
+        if (
+          stored &&
+          (!current ||
+            current.cls !== clsId ||
+            Date.parse(stored.fetchedAt) > Date.parse(current.fetchedAt))
+        ) {
+          setBundle(stored);
+          setIsLoading(false);
+        }
+      } else {
+        void clearAppBadgeSafe();
+        void loadLastBackgroundRecord().then((rec) => {
+          if (rec) setBgStatus((prev) => ({ ...prev, lastRecord: rec }));
+        });
+        void refreshPythonPushStatus();
+      }
       if (!settingsRef.current.backgroundSyncEnabled) return;
       const lastFetched = bundleRef.current?.fetchedAt;
       if (navigator.onLine && shouldCatchUpOnResume(lastFetched, new Date())) {
@@ -516,6 +581,10 @@ export function useScheduleSync(
   > => {
     setIsSendingTestNotif(true);
     try {
+      if (isNativeApp()) {
+        await sendTestNotification(onToast);
+        return getNotificationPermission();
+      }
       let perm = getNotificationPermission();
       if (perm === "default") {
         perm = await requestNotificationPermission();

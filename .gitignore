@@ -48,3 +48,8 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+# Android APK build (no Gradle)
+web/dist-android/
+android-apk/build/
+*.keystore

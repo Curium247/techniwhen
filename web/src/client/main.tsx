@@ -1,10 +1,17 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "@fontsource-variable/playpen-sans-hebrew";
+import "@fontsource/gveret-levin/hebrew-400.css";
+import "@fontsource/gveret-levin/latin-400.css";
 import "./styles/themes.css";
 import "./styles/app.css";
+import "./styles/sketch.css";
 import { App } from "./App";
 
-if ("serviceWorker" in navigator) {
+import { isNativeApp } from "./lib/native";
+
+// The Android APK serves assets natively and runs its own background job — no Service Worker.
+if ("serviceWorker" in navigator && !isNativeApp()) {
   const registerSw = () => {
     navigator.serviceWorker
       .register("/sw.js")
