@@ -16,7 +16,7 @@
 | אפליקציה / App | גרסה / Version | קישור / Link |
 |---|---|---|
 | 🌐 **Web app (PWA)** — Chrome, Edge, Firefox, Safari | **v3.0.0** | Cloudflare Workers · installable from the browser |
-| 🤖 **Android app (APK)** — Android 8.0+ | **v3.0.0** | [**techniwhen-v3.0.0.apk**](https://github.com/Curium247/techniwhen/releases/download/v3.0.0/techniwhen-v3.0.0.apk) |
+| 🤖 **Android app (APK)** — Android 8.0+ | **v3.0.0** | [**techniwhen-v3.0.0.apk**](https://github.com/Curium247/techniwhen/raw/main/releases/v3.0.0/techniwhen-v3.0.0.apk) · [release notes](releases/v3.0.0/RELEASE_NOTES.md) |
 
 <img src="docs/screenshots/v3-ui-preview.png" alt="techniwhen v3 — hand-drawn UI (notebook, changes, chalkboard and neon-night themes)" width="100%" />
 
@@ -157,7 +157,7 @@ See [docs/cloudflare_env.md](docs/cloudflare_env.md) for full details.
 
 ### Android App (`v3.0.0`, `android-apk/`)
 
-Download the ready APK from the [v3.0.0 release](https://github.com/Curium247/techniwhen/releases/tag/v3.0.0), or build it yourself without Gradle:
+Download the ready APK: [**techniwhen-v3.0.0.apk**](https://github.com/Curium247/techniwhen/raw/main/releases/v3.0.0/techniwhen-v3.0.0.apk) ([release notes](releases/v3.0.0/RELEASE_NOTES.md)), or build it yourself without Gradle:
 
 ```bash
 sudo apt-get install aapt dalvik-exchange zipalign apksigner android-sdk-platform-23
